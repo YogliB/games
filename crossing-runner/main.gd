@@ -34,6 +34,10 @@ var fixed_crossing := Vector2.INF
 var last_position := Vector2.ZERO
 var detour := Vector2.INF
 var ruins: Array[PaperObstacle] = []
+var cam_focus := Vector2.ZERO
+var trauma := 0.0
+var shake_t := 0.0
+var hit_stop_id := 0
 var shot_frame := -1
 
 var rng := RandomNumberGenerator.new()
@@ -92,13 +96,14 @@ func _ready() -> void:
 	last_position = player.position
 	add_child(player)
 	crossing.player = player
+	player.dashed.connect(func() -> void: trauma = clampf(trauma + 0.12, 0.0, 1.0))
 
 	camera = Camera2D.new()
-	camera.position_smoothing_enabled = true
-	camera.position_smoothing_speed = 7.0
 	camera.zoom = Vector2(1.3, 1.3)
-	player.add_child(camera)
+	add_child(camera)
 	camera.make_current()
+	camera.position = Vector2(fixed_spawn.x, fixed_spawn.y * TILT)
+	cam_focus = camera.position
 
 	add_child(audio)
 	cues = [
@@ -127,13 +132,30 @@ func _process(delta: float) -> void:
 			print("PLAYTEST t=%.1f pos=%s moved=%.1f crossing=%s distance=%.1f crossings=%d" % [run_time, player.global_position, player.global_position.distance_to(last_position), crossing.is_open, player.global_position.distance_to(crossing.global_position), crossings_made])
 			last_position = player.global_position
 			progress_time = 0.0
-	# Center the camera on the player's projected (tilted) position, biased
-	# slightly toward an open crossing so the hero stays in frame.
-	var base := Vector2(0, player.position.y * (TILT - 1.0))
+	var target := Vector2(player.position.x, player.position.y * TILT)
+	var to_target := target - cam_focus
+	var dz := Vector2(36, 24)
+	cam_focus.x += clampf(absf(to_target.x) - dz.x, 0.0, INF) * signf(to_target.x)
+	cam_focus.y += clampf(absf(to_target.y) - dz.y, 0.0, INF) * signf(to_target.y)
 	if crossing.is_open:
-		var pull := (crossing.position - player.position) * Vector2(0.12, 0.12 * TILT)
-		base += pull.limit_length(90.0)
-	camera.position = base
+		cam_focus += (Vector2(crossing.position.x, crossing.position.y * TILT) - target).limit_length(110.0) * 0.22
+	var half_view := Vector2(1280, 720) * 0.5 / camera.zoom.x
+	var bx0 := ARENA.position.x + half_view.x - 70.0
+	var bx1 := ARENA.end.x - half_view.x + 70.0
+	var by0 := ARENA.position.y * TILT + half_view.y - 60.0
+	var by1 := ARENA.end.y * TILT - half_view.y + 90.0
+	cam_focus.x = clampf(cam_focus.x, minf(bx0, bx1), maxf(bx0, bx1))
+	cam_focus.y = clampf(cam_focus.y, minf(by0, by1), maxf(by0, by1))
+	var t := 1.0 - exp(-7.0 * delta)
+	camera.position = camera.position.lerp(cam_focus, t)
+	if trauma > 0.0:
+		var real_dt := delta / maxf(Engine.time_scale, 0.0001)
+		trauma = maxf(trauma - 1.4 * real_dt, 0.0)
+		var shake := trauma * trauma
+		shake_t += real_dt * 30.0
+		camera.offset = Vector2(11.0 * shake * sin(shake_t * 1.7), 8.0 * shake * sin(shake_t * 2.3))
+		if trauma == 0.0:
+			camera.offset = Vector2.ZERO
 	if Input.is_action_pressed("restart"):
 		restart_hold += delta
 		if restart_hold >= 0.6:
@@ -338,6 +360,14 @@ func _play_cue(index: int) -> void:
 		audio.stream = cues[index]
 		audio.play()
 
+func _hit_stop(duration: float, slow := 0.1) -> void:
+	hit_stop_id += 1
+	var my_id := hit_stop_id
+	Engine.time_scale = slow
+	await get_tree().create_timer(duration, true, false, true).timeout
+	if my_id == hit_stop_id:
+		Engine.time_scale = 1.0
+
 func _make_tone(freq_from: float, freq_to: float, seconds: float) -> AudioStreamWAV:
 	var rate := 22050
 	var count := int(rate * seconds)
@@ -373,6 +403,8 @@ func _on_crossing_body_entered(body: Node2D) -> void:
 		ruin.cold = world_index == 1
 		ruin.queue_redraw()
 	_play_cue(1)
+	trauma = clampf(trauma + (0.5 if close_call else 0.35), 0.0, 1.0)
+	_hit_stop(0.06 if close_call else 0.04)
 	_log_playtest("crossed=%d world=%d score=%d streak=%d pos=%s" % [crossings_made, world_index, score, streak, player.global_position])
 	message_label.text = "You emerge in %s%s" % [("Deep Winter" if world_index == 1 else "Rust Desert"), " — close call!" if close_call else ""]
 
@@ -840,6 +872,7 @@ class Crossing:
 
 class Player:
 	extends CharacterBody2D
+	signal dashed
 	var walk_speed := 265.0
 	var dash_speed := 650.0
 	var dash_time := 0.0
@@ -881,6 +914,7 @@ class Player:
 			dash_time = 0.17
 			cooldown = cooldown_max
 			dash_buffer = 0.0
+			dashed.emit()
 		if dash_time > 0.0:
 			dash_time -= delta
 			velocity = direction * dash_speed
@@ -953,9 +987,10 @@ class Player:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		# Upright traveler: boots, cloak, head, scarf blowing opposite the run
 		var bob := sin(Time.get_ticks_msec() / 90.0) * 3.0 if velocity.length() > 40.0 else 0.0
-		var hip := foot + Vector2(0, -23.0)
-		var waist := foot + Vector2(0, -44.0 + bob)
-		var head := foot + Vector2(0, -58.0 + bob)
+		var squash := 0.8 if dash_time > 0.0 else 1.0
+		var hip := foot + Vector2(0, -23.0 * squash)
+		var waist := foot + Vector2(0, -44.0 * squash + bob)
+		var head := foot + Vector2(0, -58.0 * squash + bob)
 		draw_circle(hip + Vector2(-7, 20), 5.5, Color("#263749"))
 		draw_circle(hip + Vector2(8, 19), 5.5, Color("#263749"))
 		draw_colored_polygon(PackedVector2Array([

@@ -6,6 +6,9 @@ its own directory and docs when it exists — no shared code yet.
 
 ## Conventions
 
+- **No comments in code.** Code must self-explain: named constants,
+  descriptive names, small functions. If a comment feels needed, rename
+  or restructure instead. Strip comments you touch, never add new ones.
 - **One directory per game**, with its own README covering how to run,
   controls, rules, structure, and agent mode.
 - **Assets:** original or free/open-licensed only. Procedurally generated
