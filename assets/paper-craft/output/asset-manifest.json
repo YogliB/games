@@ -1,0 +1,76 @@
+{
+  "assets": [
+    {
+      "file": "ruin-desert-a.png",
+      "source": {
+        "kind": "procedural",
+        "tool": "assets/paper-craft/generate.py"
+      },
+      "license": "original \u2014 project-owned",
+      "technical_checks_passed": false
+    },
+    {
+      "file": "ruin-winter-a.png",
+      "source": {
+        "kind": "procedural",
+        "tool": "assets/paper-craft/generate.py"
+      },
+      "license": "original \u2014 project-owned",
+      "technical_checks_passed": false
+    },
+    {
+      "file": "ruin-desert-b.png",
+      "source": {
+        "kind": "procedural",
+        "tool": "assets/paper-craft/generate.py"
+      },
+      "license": "original \u2014 project-owned",
+      "technical_checks_passed": false
+    },
+    {
+      "file": "ruin-winter-b.png",
+      "source": {
+        "kind": "procedural",
+        "tool": "assets/paper-craft/generate.py"
+      },
+      "license": "original \u2014 project-owned",
+      "technical_checks_passed": false
+    },
+    {
+      "file": "ground-desert.png",
+      "source": {
+        "kind": "procedural",
+        "tool": "assets/paper-craft/generate.py"
+      },
+      "license": "original \u2014 project-owned",
+      "technical_checks_passed": false
+    },
+    {
+      "file": "ground-winter.png",
+      "source": {
+        "kind": "procedural",
+        "tool": "assets/paper-craft/generate.py"
+      },
+      "license": "original \u2014 project-owned",
+      "technical_checks_passed": false
+    },
+    {
+      "file": "traveler.png",
+      "source": {
+        "kind": "procedural",
+        "tool": "assets/paper-craft/generate.py"
+      },
+      "license": "original \u2014 project-owned",
+      "technical_checks_passed": false
+    },
+    {
+      "file": "tear-rim.png",
+      "source": {
+        "kind": "procedural",
+        "tool": "assets/paper-craft/generate.py"
+      },
+      "license": "original \u2014 project-owned",
+      "technical_checks_passed": false
+    }
+  ]
+}
