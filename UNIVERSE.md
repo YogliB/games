@@ -14,6 +14,13 @@ place in a specific era. You can go there, but you can't choose when
 you arrive. Time is part of the geography, whether or not the player
 ever sees a map.
 
+The universe works less like open space and more like a train:
+reachable places are stations on fixed lines, each station existing in
+exactly one era. Lines can branch, but nobody lays them — crossings
+appear where they appear and lead where they lead, beyond anyone's
+control. The "edge of the universe" isn't a frontier in space — it's
+wherever the line ends.
+
 ## World rules
 
 - Crossings are not a way to revisit and rewrite history.
@@ -44,13 +51,39 @@ Rule: when a crossing opens is unpredictable, but where and when it
 leads is fixed. Characters get something to discover without the story
 becoming a paradox puzzle.
 
+The phenomenon is real and recurrent: openings and closings just
+happen. Only a few civilizations ever managed to control it, and even
+they may not know who created the technology or how it works.
+
+## Game ideas
+
+- Racing across time — courses that run through crossings into
+  different eras.
+- RPG — played from the perspective of a member of a first-generation
+  civilization, one that just got connected to the rest of the
+  universe.
+- Delivery across time — deliveries that pass through crossings
+  between eras.
+- Crossing surveyor — exploration: chart newly opened crossings,
+  logging the place and era each one leads to.
+- Crossing runner — arcade: openings appear unpredictably; spot them
+  and dash through before they close, chasing whatever's on the other
+  side.
+- Waystation — light management: a hub where travelers arrive in the
+  wrong era; route each one home through the fixed destinations
+  available.
+- Era trader — buy goods in one era, sell in another; fixed crossings
+  make routes permanent, so the game is knowing which market is which.
+- Stranded — survival: a crossing dropped you somewhere with no
+  warning; hold out in that era until the next opening appears.
+
 ## Design rules
 
 - Every game in this repo must be playable by humans and by agents.
 
 ## First game
 
-No genre chosen yet. Constraints for the prototype:
+Genre: arcade. Constraints for the prototype:
 
 - Small — first game, programmer's first game.
 - Something the creator would actually want to play.
@@ -65,3 +98,18 @@ No genre chosen yet. Constraints for the prototype:
   clicks.
 - Keep the world open to interpretation.
 - Don't make the title sound overtly sci-fi.
+
+## Open questions
+
+- What does "control" mean for the few civilizations that have it —
+  can they hold openings open, only predict them, or something else?
+- Can lines loop, or does every branch lead somewhere new?
+- Who or what created the crossing technology? (In-universe unknown;
+  is it also out-of-universe undecided forever, or may a game reveal
+  it?)
+- Which arcade idea is the first game — crossing runner, racing, or
+  delivery?
+- What does "playable by agents" concretely require — a headless/API
+  interface, a CLI, input injection?
+- When an element repeats across games, what counts as its fixed core
+  and what is each game free to re-skin?
