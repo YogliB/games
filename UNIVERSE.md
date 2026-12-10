@@ -27,7 +27,10 @@ ever sees a map.
 Discworld for the storytelling model, Mass Effect for the feeling of
 humanity joining something bigger. Each game or story stands on its
 own. They can share places, characters, or events, but none of that is
-required, and they don't have to share a genre. Humanity's first
+required, and they don't have to share a genre. When an element does
+repeat, its core stays canon across games — the same place, event, or
+rule underneath, even if each game renders it in its own graphics and
+style. Humanity's first
 generation of travelers is a possible backdrop, not the central plot of
 the universe.
 
@@ -40,6 +43,10 @@ how long they'll stay open.
 Rule: when a crossing opens is unpredictable, but where and when it
 leads is fixed. Characters get something to discover without the story
 becoming a paradox puzzle.
+
+## Design rules
+
+- Every game in this repo must be playable by humans and by agents.
 
 ## First game
 
