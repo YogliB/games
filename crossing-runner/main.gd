@@ -1,6 +1,9 @@
 extends Node2D
 
 const ARENA := Rect2(Vector2(-900, -560), Vector2(1800, 1120))
+# Tilted-diorama projection: screen_y = world_y * TILT. Physics stays in
+# logical coordinates; every drawable projects its visuals through this map.
+const TILT := 0.62
 const OBSTACLES := [
 	Rect2(-580, -270, 210, 92),
 	Rect2(-330, 110, 140, 220),
@@ -30,6 +33,8 @@ var fixed_spawn := Vector2(-620, 350)
 var fixed_crossing := Vector2.INF
 var last_position := Vector2.ZERO
 var detour := Vector2.INF
+var ruins: Array[PaperObstacle] = []
+var shot_frame := -1
 
 var rng := RandomNumberGenerator.new()
 var audio := AudioStreamPlayer.new()
@@ -44,6 +49,7 @@ var message_label: Label
 var camera: Camera2D
 
 func _ready() -> void:
+	y_sort_enabled = true
 	var args := OS.get_cmdline_user_args()
 	agent_mode = args.has("--agent")
 	playtest_log = args.has("--playtest")
@@ -53,6 +59,7 @@ func _ready() -> void:
 	fixed_spawn = _parse_vector(_arg_value("--spawn=", ""), fixed_spawn)
 	fixed_crossing = _parse_vector(_arg_value("--crossing=", ""), fixed_crossing)
 	fixed_duration = float(_arg_value("--crossing-time=", "0"))
+	shot_frame = int(_arg_value("--shot=", "-1"))
 	world = WorldBackdrop.new()
 	add_child(world)
 
@@ -67,6 +74,7 @@ func _ready() -> void:
 		body.add_child(shape)
 		add_child(body)
 		var visual := PaperObstacle.new()
+		ruins.append(visual)
 		visual.rect = Rect2(Vector2.ZERO, rect.size)
 		visual.position = rect.position
 		add_child(visual)
@@ -83,11 +91,12 @@ func _ready() -> void:
 	player.position = fixed_spawn
 	last_position = player.position
 	add_child(player)
+	crossing.player = player
 
 	camera = Camera2D.new()
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 7.0
-	camera.zoom = Vector2(0.82, 0.82)
+	camera.zoom = Vector2(1.3, 1.3)
 	player.add_child(camera)
 	camera.make_current()
 
@@ -105,12 +114,26 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	run_time += delta
 	feedback_timer = maxf(feedback_timer - delta, 0.0)
+	if shot_frame >= 0:
+		shot_frame -= 1
+		if shot_frame < 0:
+			var path := _arg_value("--shot-out=", "user://shot.png")
+			get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(path))
+			print("SHOT saved ", path)
+			get_tree().quit()
 	if playtest_log:
 		progress_time += delta
 		if progress_time >= 1.0:
 			print("PLAYTEST t=%.1f pos=%s moved=%.1f crossing=%s distance=%.1f crossings=%d" % [run_time, player.global_position, player.global_position.distance_to(last_position), crossing.is_open, player.global_position.distance_to(crossing.global_position), crossings_made])
 			last_position = player.global_position
 			progress_time = 0.0
+	# Center the camera on the player's projected (tilted) position, biased
+	# slightly toward an open crossing so the hero stays in frame.
+	var base := Vector2(0, player.position.y * (TILT - 1.0))
+	if crossing.is_open:
+		var pull := (crossing.position - player.position) * Vector2(0.12, 0.12 * TILT)
+		base += pull.limit_length(90.0)
+	camera.position = base
 	if Input.is_action_pressed("restart"):
 		restart_hold += delta
 		if restart_hold >= 0.6:
@@ -346,6 +369,9 @@ func _on_crossing_body_entered(body: Node2D) -> void:
 	crossing.close("crossed")
 	respawn_delay = 0.8
 	player.on_world_changed(world_index)
+	for ruin in ruins:
+		ruin.cold = world_index == 1
+		ruin.queue_redraw()
 	_play_cue(1)
 	_log_playtest("crossed=%d world=%d score=%d streak=%d pos=%s" % [crossings_made, world_index, score, streak, player.global_position])
 	message_label.text = "You emerge in %s%s" % [("Deep Winter" if world_index == 1 else "Rust Desert"), " — close call!" if close_call else ""]
@@ -403,7 +429,12 @@ class DirectionIndicator:
 		if player == null or crossing == null or not crossing.is_open:
 			return
 		var bounds := Rect2(Vector2(28, 28), size - Vector2(56, 56))
-		var target := crossing.get_global_transform_with_canvas().origin
+		# Crossing is rendered at its tilted (projected) position: squash the
+		# world-space offset relative to the camera's follow target.
+		var player_screen := player.get_global_transform_with_canvas().origin
+		var raw_target := crossing.get_global_transform_with_canvas().origin
+		var target := player_screen + (raw_target - player_screen) * Vector2(1.0, TILT)
+		target.y += player.position.y * (TILT - 1.0) * get_viewport().get_camera_2d().zoom.y
 		if bounds.has_point(target):
 			return
 		var center := size * 0.5
@@ -444,9 +475,17 @@ class WorldBackdrop:
 	var world_index := 0
 	var from_index := 0
 	var blend := 1.0
+	var scatter: Array[Dictionary] = []
 
 	func _init() -> void:
 		z_index = -10
+		var srng := RandomNumberGenerator.new()
+		srng.seed = 4242
+		for i in 90:
+			scatter.append({
+				"p": Vector2(srng.randf_range(ARENA.position.x, ARENA.end.x), srng.randf_range(ARENA.position.y, ARENA.end.y)),
+				"t": srng.randi() % 3,
+			})
 
 	func switch_world(next: int) -> void:
 		if next == world_index:
@@ -462,17 +501,68 @@ class WorldBackdrop:
 			queue_redraw()
 
 	func _draw() -> void:
+		_draw_table()
+		_draw_board()
 		if blend < 1.0 and from_index != world_index:
 			_draw_world(from_index, 1.0 - blend)
 			_draw_world(world_index, blend)
 		else:
 			_draw_world(world_index, 1.0)
 
+	func _draw_table() -> void:
+		# Table surface, horizon line, and distant hills behind the board
+		var t := ARENA.grow(4000)
+		draw_rect(Rect2(t.position.x, t.position.y * TILT - 300, t.size.x, t.size.y * TILT + 600), Color("#5b4a48"))
+		var grain := Color("#4e403f")
+		grain.a = 0.5
+		for i in 24:
+			var gy := (ARENA.position.y - 300) * TILT - 260 + i * 62.0
+			var gx := t.position.x + (i % 3) * 600.0
+			draw_line(Vector2(gx, gy), Vector2(gx + 900 + (i % 5) * 130, gy + sin(float(i)) * 10.0), grain, 2.0)
+		# Vignette bands at top and bottom of the table
+		draw_rect(Rect2(t.position.x, t.position.y * TILT - 300, t.size.x, 60), Color(0.08, 0.07, 0.09, 0.18))
+		draw_rect(Rect2(t.position.x, t.end.y * TILT + 240, t.size.x, 60), Color(0.08, 0.07, 0.09, 0.18))
+		var hy := (ARENA.position.y - 300) * TILT - 300
+		draw_rect(Rect2(t.position.x, hy - 340, t.size.x, 340), Color("#6e5a55"))
+		var hills := PackedVector2Array([
+			Vector2(t.position.x, hy), Vector2(-1400, hy - 130), Vector2(-700, hy - 60),
+			Vector2(100, hy - 150), Vector2(800, hy - 70), Vector2(1600, hy - 140),
+			Vector2(t.end.x, hy - 40), Vector2(t.end.x, hy), Vector2(t.position.x, hy)])
+		draw_colored_polygon(hills, Color("#4e403f"))
+		draw_line(Vector2(t.position.x, hy), Vector2(t.end.x, hy), Color("#8a7168"), 3.0)
+
+	func _draw_board() -> void:
+		# The arena is a paper board: drop shadow, front + right side faces, top
+		var x0 := ARENA.position.x
+		var x1 := ARENA.end.x
+		var y0 := ARENA.position.y * TILT
+		var y1 := ARENA.end.y * TILT
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x0 + 26, y0 + 34), Vector2(x1 + 26, y0 + 34),
+			Vector2(x1 + 26, y1 + 44), Vector2(x0 + 26, y1 + 44)]), Color(0.10, 0.12, 0.18, 0.35))
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x0, y1), Vector2(x1, y1), Vector2(x1, y1 + 26), Vector2(x0, y1 + 26)]), Color("#6b4438"))
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x1, y0), Vector2(x1, y1), Vector2(x1, y1 + 26), Vector2(x1, y0 + 26)]), Color("#7a5040"))
+		draw_line(Vector2(x0, y1 + 26), Vector2(x1, y1 + 26), Color("#4a2f27"), 2.0)
+		draw_line(Vector2(x0, y0), Vector2(x0, y1), Color(0.12, 0.16, 0.20, 0.4), 3.0)
+		draw_line(Vector2(x1, y0), Vector2(x1, y1), Color(0.12, 0.16, 0.20, 0.4), 3.0)
+
 	func _draw_world(index: int, alpha: float) -> void:
 		var palette: Array = PALETTES[index]
 		var base: Color = palette[0]
 		base.a = alpha
-		draw_rect(ARENA.grow(1500), base)
+		var a := Rect2(ARENA.position.x, ARENA.position.y * TILT, ARENA.size.x, ARENA.size.y * TILT)
+		draw_rect(a, base)
+		for s in scatter:
+			var p: Vector2 = s["p"]
+			var detail: Color = palette[4]
+			detail.a = minf(detail.a + 0.08, 0.5) * alpha
+			var pt := Vector2(p.x, p.y * TILT)
+			match s["t"]:
+				0: draw_circle(pt, 3.0, detail)
+				1: draw_line(pt, pt + Vector2(4, -6), detail, 2.0)
+				2: draw_line(pt, pt + Vector2(10, 2), detail, 2.0)
 		for i in 3:
 			var color: Color = palette[i + 1]
 			color.a = alpha
@@ -481,14 +571,17 @@ class WorldBackdrop:
 			var x := -1050 + i * 155
 			var grain: Color = palette[4]
 			grain.a *= alpha
-			_draw_grain(Vector2(x, -500 + (i % 5) * 210), grain)
+			_draw_grain(Vector2(x, (-500 + (i % 5) * 210) * TILT), grain)
 
 	func _draw_band(points: PackedVector2Array, color: Color, alpha: float) -> void:
+		var projected := PackedVector2Array()
 		var offset := PackedVector2Array()
 		for point in points:
-			offset.append(point + Vector2(9, 13))
+			var p := Vector2(point.x * 0.75, point.y * TILT * 0.72)
+			projected.append(p)
+			offset.append(p + Vector2(9, 13))
 		draw_colored_polygon(offset, Color(0.13, 0.18, 0.24, 0.10 * alpha))
-		draw_colored_polygon(points, color)
+		draw_colored_polygon(projected, color)
 
 	func _draw_grain(pos: Vector2, color: Color) -> void:
 		draw_line(pos, pos + Vector2(34, 10), color, 2.0)
@@ -497,12 +590,62 @@ class WorldBackdrop:
 class PaperObstacle:
 	extends Node2D
 	var rect := Rect2()
+	var cold := false
 
 	func _draw() -> void:
-		draw_rect(Rect2(rect.position + Vector2(10, 14), rect.size), Color(0.12, 0.17, 0.22, 0.26))
-		draw_rect(rect, Color("#eadcc4"))
-		draw_rect(Rect2(rect.position + Vector2(8, 8), rect.size - Vector2(16, 16)), Color("#d0b99a"))
-		draw_rect(Rect2(rect.position + Vector2(8, 8), Vector2(rect.size.x - 16, 8)), Color("#f5ead2"))
+		# Directional cast shadow on the tilted plane + tight contact darkening
+		var y0 := -position.y * (1.0 - TILT)
+		var w := rect.size.x
+		var card_h_pre := minf(rect.size.y * 0.45 + 34.0, 80.0)
+		var run := card_h_pre * 0.7
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(0, y0), Vector2(w, y0),
+			Vector2(w + run * 0.8, y0 + run), Vector2(run * 0.8, y0 + run)]),
+			Color(0.13, 0.18, 0.24, 0.38))
+		draw_set_transform(Vector2(w * 0.5, y0 + 2), 0.0, Vector2(1.0, 0.4))
+		draw_circle(Vector2.ZERO, w * 0.45, Color(0.10, 0.14, 0.20, 0.28))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# Upright ruin card rising from the far edge, torn top edge
+		var card_h := minf(rect.size.y * 0.45 + 34.0, 80.0)
+		var jag := PackedVector2Array()
+		for i in 5:
+			jag.append(Vector2(w * i / 4.0, y0 - card_h - (14.0 if i % 2 == 0 else 0.0)))
+		var card := PackedVector2Array([Vector2(0, y0), jag[0], jag[1], jag[2], jag[3], jag[4], Vector2(w, y0)])
+		var card_shadow := PackedVector2Array()
+		for p in card:
+			card_shadow.append(p + Vector2(10, 13))
+		var face := Color("#dce8ea") if cold else Color("#eadcc4")
+		var shade := Color("#a8bcc4") if cold else Color("#d0b99a")
+		var lit := Color("#f2f8f8") if cold else Color("#f5ead2")
+		var inner := Color("#7d99a3") if cold else Color("#9a8065")
+		var crack := Color("#8fa8b2") if cold else Color("#b99f7f")
+		draw_colored_polygon(card_shadow, Color(0.13, 0.18, 0.24, 0.45))
+		# Fold tabs where the card meets the plane — the pop-up-book anchor
+		for tx in [w * 0.18, w * 0.78]:
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(tx - 10, y0), Vector2(tx + 10, y0),
+				Vector2(tx + 14, y0 + 11), Vector2(tx - 14, y0 + 11)]), shade)
+		draw_colored_polygon(card, face)
+		# White cut-paper edge along the card's left and torn top
+		draw_line(Vector2(0, y0), jag[0], Color("#ffffff"), 2.5)
+		for i in 4:
+			draw_line(jag[i], jag[i + 1], Color("#ffffff"), 2.0)
+		# Facet shading: darker right third, lit top strip
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(w * 0.66, y0 - card_h + 6), Vector2(w, y0 - card_h - 4),
+			Vector2(w, y0), Vector2(w * 0.66, y0)]), shade)
+		draw_line(jag[0] + Vector2(4, 8), jag[4] + Vector2(-6, 8), lit, 4.0)
+		# Broken arch opening + cracks, so cards read as ruins not walls
+		var ax := w * 0.5
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(ax - 11, y0), Vector2(ax - 11, y0 - 20),
+			Vector2(ax - 7, y0 - 30), Vector2(ax + 7, y0 - 30),
+			Vector2(ax + 11, y0 - 20), Vector2(ax + 11, y0)]), inner)
+		draw_line(Vector2(w * 0.2, y0 - card_h * 0.45), Vector2(w * 0.28, y0 - card_h * 0.7), crack, 2.0)
+		draw_line(Vector2(w * 0.78, y0 - card_h * 0.3), Vector2(w * 0.74, y0 - card_h * 0.55), crack, 2.0)
+		if cold:
+			draw_line(jag[1] + Vector2(0, -4), jag[1] + Vector2(0, 8), Color("#eaf6f8"), 3.0)
+			draw_line(jag[3] + Vector2(0, -4), jag[3] + Vector2(0, 10), Color("#eaf6f8"), 3.0)
 
 class Crossing:
 	extends Area2D
@@ -517,6 +660,7 @@ class Crossing:
 	var vanish := 0.0
 	var tear := PackedVector2Array()
 	var rng := RandomNumberGenerator.new()
+	var player: Node2D
 	var shape: CollisionShape2D
 
 	func _init() -> void:
@@ -576,39 +720,117 @@ class Crossing:
 		var shown_scale := visual_scale
 		if not is_open:
 			shown_scale *= clampf(vanish / 0.35, 0.0, 1.0)
+		var foot := Vector2(0, -position.y * (1.0 - TILT))
+		# Faint runner's path converging on the tear
+		if is_open and player != null:
+			var src := Vector2(player.position.x - position.x, player.position.y * TILT - position.y)
+			var mid := (src + foot) * 0.5 + Vector2(0, -30)
+			var path_color := Color("#f7e9c9")
+			path_color.a = 0.30
+			var step := 1.0 / 14.0
+			for i in range(0, 14, 2):
+				var t0 := i * step
+				var t1 := (i + 1) * step
+				draw_line(src.bezier_interpolate(src, mid, foot, t0), src.bezier_interpolate(src, mid, foot, t1), path_color, 3.0)
+		# Ground zone: hard directional cast shadow + squashed hit ring
+		var cast := PackedVector2Array()
+		for point in tear:
+			var tp := Vector2(point.x, point.y * 1.35) * shown_scale
+			cast.append(foot + Vector2(tp.x * 0.5 + tp.length() * 0.35 + 30, tp.y * 0.18 + 20))
+		draw_colored_polygon(cast, Color(0.13, 0.18, 0.24, 0.35))
+		draw_set_transform(foot, 0.0, Vector2(1.0, TILT))
+		draw_circle(Vector2.ZERO, 62.0, Color(0.12, 0.17, 0.22, 0.20))
+		if is_open:
+			for i in 8:
+				var a0 := TAU * i / 8.0
+				draw_arc(Vector2.ZERO, HIT_RADIUS, a0 + 0.12, a0 + 0.55, 6, Color(0.15, 0.22, 0.28, 0.55), 2.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# Light of the destination world bleeding out onto the ground
+		if is_open:
+			var glow := Color("#bfe4f2") if destination_world == 1 else Color("#e8906a")
+			draw_set_transform(foot, 0.0, Vector2(1.0, TILT))
+			glow.a = 0.22
+			draw_circle(Vector2.ZERO, 105.0 * shown_scale, glow)
+			glow.a = 0.12
+			draw_circle(Vector2(18, 14), 150.0 * shown_scale, glow)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			var mist := Color("#eaf8ff") if destination_world == 1 else Color("#e2a172")
+			for i in 4:
+				var drift := sin(age * 1.7 + i * 1.9) * 14.0
+				mist.a = 0.16 - i * 0.02
+				draw_set_transform(foot + Vector2(-40 + i * 26 + drift, -4 - i * 3), 0.0, Vector2(1.0, TILT))
+				draw_circle(Vector2.ZERO, 22.0 + i * 7, mist)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# Upright tear standing on the plane
+		var center := foot + Vector2(0, -88.0 * shown_scale)
 		if is_open:
 			var fraction := clampf(time_left / duration, 0.0, 1.0)
 			var ring_color := Color("#e74c3c") if time_left < 2.0 else Color("#f7ead0")
-			draw_arc(Vector2.ZERO, 92.0, -PI * 0.5, -PI * 0.5 + TAU * fraction, 48, ring_color, 4.0)
-			for i in 8:
-				var a0 := TAU * i / 8.0
-				draw_arc(Vector2.ZERO, HIT_RADIUS, a0 + 0.12, a0 + 0.55, 6, Color(0.15, 0.22, 0.28, 0.5), 2.0)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * shown_scale)
+			# Hand-cut wobble so the ring reads as paper, not UI chrome
+			var ring := PackedVector2Array()
+			var under := PackedVector2Array()
+			var span := TAU * fraction
+			for i in 30:
+				var a := -PI * 0.5 + span * i / 29.0
+				var r := 112.0 * shown_scale + sin(a * 9.0) * 3.0
+				ring.append(center + Vector2(cos(a), sin(a)) * r)
+				under.append(center + Vector2(cos(a), sin(a)) * r + Vector2(2, 3))
+			draw_polyline(under, Color(0.12, 0.16, 0.22, 0.55), 7.0)
+			draw_polyline(ring, ring_color, 4.0)
 		var shadowed := PackedVector2Array()
 		var rim := PackedVector2Array()
 		var inner := PackedVector2Array()
 		for point in tear:
-			shadowed.append(point + Vector2(6, 8))
-			rim.append(point)
-			inner.append(point * 0.78)
+			var p := center + Vector2(point.x, point.y * 1.35) * shown_scale
+			shadowed.append(p + Vector2(6, 8))
+			rim.append(p)
+			inner.append(center + Vector2(point.x, point.y * 1.35) * 0.78 * shown_scale)
 		draw_colored_polygon(shadowed, Color(0.13, 0.18, 0.24, 0.35))
 		draw_colored_polygon(rim, Color("#f7e9c9"))
+		# Inner lip: darker recess ring so the tear reads as a hole, not a sticker
+		var lip := PackedVector2Array()
+		for point in tear:
+			lip.append(center + Vector2(point.x, point.y * 1.35) * 0.9 * shown_scale)
+		draw_colored_polygon(lip, Color("#b99f7f") if destination_world == 1 else Color("#8a4a34"))
 		var inside := Color("#eaf8ff") if destination_world == 1 else Color("#e2a172")
 		draw_colored_polygon(inner, inside)
-		var edge := tear.duplicate()
-		edge.append(tear[0])
+		var edge := PackedVector2Array()
+		for i in tear.size() + 1:
+			var tp := tear[i % tear.size()]
+			edge.append(center + Vector2(tp.x, tp.y * 1.35) * shown_scale)
 		draw_polyline(edge, Color("#9cc8d8") if destination_world == 1 else Color("#c9603e"), 3.0)
 		for i in [3, 11, 19, 26]:
-			var p := tear[i]
-			draw_line(p, p * 0.92, Color("#ffffff"), 3.0)
+			var tp := tear[i]
+			var p := center + Vector2(tp.x, tp.y * 1.35) * shown_scale
+			draw_line(p, center + Vector2(tp.x, tp.y * 1.35) * 0.92 * shown_scale, Color("#ffffff"), 3.0)
+		# Peeled-back paper flaps around the rim — the page is torn open
+		for i in [2, 9, 16, 24]:
+			var anchor := center + Vector2(tear[i].x, tear[i].y * 1.35) * shown_scale
+			var out := Vector2(tear[i].x, tear[i].y * 1.35).normalized()
+			var side := Vector2(-out.y, out.x)
+			draw_colored_polygon(PackedVector2Array([
+				anchor - side * 14, anchor + side * 14,
+				anchor + out * (26 + i % 3 * 8)]), Color("#d8c6a8"))
+			draw_colored_polygon(PackedVector2Array([
+				anchor - side * 14 + Vector2(4, 5), anchor + side * 14 + Vector2(4, 5),
+				anchor + out * (26 + i % 3 * 8) + Vector2(4, 5)]), Color(0.13, 0.18, 0.24, 0.30))
+		# Recessed destination scene: sky/ground bands + silhouettes inside the tear
+		draw_set_transform(center, 0.0, Vector2.ONE * shown_scale)
+		draw_line(Vector2(-60, -8), Vector2(60, -8), Color(0.15, 0.22, 0.28, 0.35), 6.0)
 		if destination_world == 1:
-			_draw_pine(Vector2(-22, 10), 0.9)
-			_draw_pine(Vector2(10, 8), 1.1)
-			_draw_pine(Vector2(31, 15), 0.72)
-			draw_line(Vector2(-33, 30), Vector2(32, 28), Color("#9cc8d8"), 5.0)
+			draw_line(Vector2(-55, -20), Vector2(55, -20), Color("#bfe4f2"), 8.0)
+			_draw_pine(Vector2(-28, 6), 1.0)
+			_draw_pine(Vector2(4, 2), 1.25)
+			_draw_pine(Vector2(32, 10), 0.8)
+			_draw_pine(Vector2(-10, 22), 0.65)
+			draw_line(Vector2(-42, 30), Vector2(38, 27), Color("#9cc8d8"), 5.0)
 		else:
-			draw_line(Vector2(-30, 16), Vector2(28, 10), Color("#a65342"), 7.0)
-			draw_rect(Rect2(-24, -2, 48, 10), Color("#d0b99a"))
+			draw_line(Vector2(-55, -24), Vector2(55, -24), Color("#f0c090"), 8.0)
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(-34, 12), Vector2(-34, -6), Vector2(-14, -6), Vector2(-14, 12)]), Color("#b9654a"))
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(8, 12), Vector2(8, -12), Vector2(26, -12), Vector2(26, 12)]), Color("#a65342"))
+			draw_line(Vector2(-44, 20), Vector2(40, 16), Color("#a65342"), 6.0)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	func _draw_pine(origin: Vector2, size: float) -> void:
@@ -721,15 +943,34 @@ class Player:
 		queue_redraw()
 
 	func _draw() -> void:
+		# Scarf trail + shadow lie on the tilted ground plane; figure stands upright
+		var foot := Vector2(0, -position.y * (1.0 - TILT))
 		for i in range(1, scarf.size()):
 			var alpha := 1.0 - float(i) / scarf.size()
-			draw_line(to_local(scarf[i - 1]), to_local(scarf[i]), Color(0.78, 0.12, 0.08, alpha * 0.75), 8.0 * alpha + 1.0)
+			draw_line(_proj_local(scarf[i - 1]), _proj_local(scarf[i]), Color(0.78, 0.12, 0.08, alpha * 0.75), 8.0 * alpha + 1.0)
+		draw_set_transform(foot, 0.0, Vector2(1.0, TILT))
+		draw_circle(Vector2.ZERO, 22.0, Color(0.12, 0.17, 0.22, 0.35))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# Upright traveler: boots, cloak, head, scarf blowing opposite the run
+		var bob := sin(Time.get_ticks_msec() / 90.0) * 3.0 if velocity.length() > 40.0 else 0.0
+		var hip := foot + Vector2(0, -23.0)
+		var waist := foot + Vector2(0, -44.0 + bob)
+		var head := foot + Vector2(0, -58.0 + bob)
+		draw_circle(hip + Vector2(-7, 20), 5.5, Color("#263749"))
+		draw_circle(hip + Vector2(8, 19), 5.5, Color("#263749"))
+		draw_colored_polygon(PackedVector2Array([
+			hip + Vector2(-14, 0), hip + Vector2(14, 0),
+			waist + Vector2(11, 0), waist + Vector2(-11, 0)]), Color("#263749"))
+		draw_circle(head, 11.0, Color("#eadcc4") if not cold else Color("#f7fbfb"))
+		var trail := Vector2(-direction.x, 0).normalized() if absf(direction.x) > 0.2 else Vector2.RIGHT
+		var sway := sin(Time.get_ticks_msec() / 110.0) * 7.0
+		var tip := head + trail * 38.0 + Vector2(0, -11 + sway)
+		draw_colored_polygon(PackedVector2Array([
+			head + trail * 6 + Vector2(0, 7), tip, tip + Vector2(0, 13)]), Color("#d92719"))
+		draw_circle(head + trail * 7 + Vector2(0, 10), 5.5, Color("#d92719"))
 		if cooldown > 0.0:
 			var ready := 1.0 - cooldown / cooldown_max
-			draw_arc(Vector2(0, 22), 12.0, -PI * 0.5, -PI * 0.5 + TAU * ready, 24, Color(0.15, 0.22, 0.28, 0.7), 3.0)
-		draw_circle(Vector2(5, 7), 14.0, Color(0.12, 0.17, 0.22, 0.24))
-		draw_circle(Vector2.ZERO, 14.0, Color("#263749"))
-		draw_circle(Vector2(4, -4), 7.0, Color("#eadcc4") if not cold else Color("#f7fbfb"))
-		draw_line(Vector2.ZERO, direction * 22.0, Color("#263749"), 9.0)
-		draw_line(Vector2.ZERO, direction * 22.0, Color("#d92719"), 5.0)
-		draw_circle(direction * 10.0, 4.0, Color("#d92719"))
+			draw_arc(head + Vector2(0, -16), 10.0, -PI * 0.5, -PI * 0.5 + TAU * ready, 24, Color(0.15, 0.22, 0.28, 0.75), 3.0)
+
+	func _proj_local(world_point: Vector2) -> Vector2:
+		return Vector2(world_point.x - position.x, world_point.y * TILT - position.y)

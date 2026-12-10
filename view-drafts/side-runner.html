@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#e8d4b1">
+<title>Crossing Runner — Side Runner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#263749;color:#263749;font-family:Arial,Helvetica,sans-serif}.game{position:relative;height:100svh;min-height:620px;overflow:hidden;background:#ead7b5}.world{position:absolute;width:100%;height:100%;inset:0}.top{position:absolute;inset:30px 3.5% auto;display:flex;justify-content:space-between;gap:20px;align-items:start}.eyebrow{font-size:10px;letter-spacing:2.6px;text-transform:uppercase;font-weight:bold}h1{font:normal clamp(28px,3.4vw,48px)/1 Georgia,serif;letter-spacing:-1.7px;margin:9px 0 12px}.stage{font-size:10px;letter-spacing:2px}.chips{display:flex;gap:10px}.chip{border:1px solid #26374930;padding:13px 19px;background:#f4e7cecc;box-shadow:3px 4px 0 #26374914;min-width:116px}.chip strong{display:block;font-size:25px;font-weight:normal;margin-top:7px;font-variant-numeric:tabular-nums}.timer{background:#263749;color:#fff0d1;min-width:166px}.timer strong{font-family:Georgia,serif;font-size:32px}.timer small{font-size:18px;color:#b6c7c7}.track{height:3px;background:#67777a;margin-top:9px}.track:before{content:"";display:block;width:31%;height:3px;background:#eeaa79}.scene-label{position:absolute;top:23%;left:3.5%;writing-mode:vertical-rl;font-size:9px;letter-spacing:3px;opacity:.6}.destination{position:absolute;right:17%;top:26%;text-align:center}.destination strong{display:block;font:italic 23px Georgia,serif;margin-top:8px}.destination:after{content:"";display:block;height:38px;width:1px;background:#26374955;margin:14px auto}.lower{position:absolute;bottom:110px;left:3.5%;right:3.5%;display:flex;align-items:end;justify-content:space-between;color:#fae5c2}.dash{display:flex;align-items:center;gap:12px;font-size:10px;letter-spacing:2px}.key{border:1px solid #f7dfb877;padding:10px 12px;border-radius:3px;box-shadow:0 3px 0 #172b3766}.charges{display:flex;gap:4px}.charges i{width:23px;height:5px;background:#f0c28d}.charges i:last-child{opacity:.25}.moment{font:italic 20px Georgia,serif}.footer{position:absolute;bottom:0;left:0;right:0;border-top:1px solid #f5ddb32b;background:#233442e8;color:#f5e4c6;padding:19px 3.5% 17px;display:flex;align-items:center;justify-content:space-between;gap:20px}.footer nav{display:flex;gap:7px}.footer a{color:#d8ccb6;text-decoration:none;font-size:10px;letter-spacing:.6px;padding:10px 13px;border:1px solid transparent;white-space:nowrap}.footer a:hover,.footer a:focus-visible{background:#ffffff14;border-color:#f1d6ab}.footer a[aria-current]{background:#efdfbd;color:#263749}.study{font-size:9px;letter-spacing:2px;text-align:right;line-height:1.8}.study span{opacity:.5}@media(max-width:760px){.top{inset:22px 5% auto}.chips{gap:6px}.chip{padding:10px;min-width:80px}.chip strong{font-size:20px}.timer{min-width:120px}.timer strong{font-size:26px}.eyebrow{font-size:8px;letter-spacing:1.6px}.stage{font-size:8px;max-width:140px;line-height:1.8}.score{display:none}.destination{top:29%;right:8%}.destination strong{font-size:19px}.footer{padding:12px 3%;display:block}.footer nav{justify-content:center;gap:0;flex-wrap:wrap}.footer a{font-size:9px;padding:9px 8px}.study{display:none}.moment{font-size:16px;max-width:120px;text-align:right}.lower{bottom:95px;left:5%;right:5%}.scene-label{display:none}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="game" aria-label="Crossing Runner, side-view runner visual mockup">
+<svg class="world" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="scene-title scene-desc" xmlns="http://www.w3.org/2000/svg">
+<title id="scene-title">A leap before winter</title><desc id="scene-desc">Layered paper-cut desert mesas and ancient arches pass behind a small traveler jumping right, red scarf streaming left. Dust trails from the sandstone platform. Ahead, an upright jagged tear opens onto a snowy pine forest.</desc>
+<defs>
+<filter id="shadow" x="-40%" y="-30%" width="190%" height="180%"><feDropShadow dx="7" dy="10" stdDeviation="1" flood-color="#263749" flood-opacity=".24"/></filter>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".055"/></feComponentTransfer><feBlend in="SourceGraphic" mode="multiply"/></filter>
+<path id="tear" d="m1048 342 28-35 12 29 28-28 7 38 25 10-14 31 21 29-15 26 14 38-20 27 13 29-23 23 5 33-27 13-14 39-24-16-27 22-14-28-22 11 6-39-18-21 14-31-17-31 18-26-8-31 20-24-8-32 22-15Z"/>
+<clipPath id="portal"><use href="#tear"/></clipPath>
+<g id="pine"><path d="M0-82 25-38 15-39 35-5 20-10 42 26 7 19 7 38-5 38-5 20-37 26-20-7-32-3-12-40-22-36Z" fill="#36586a"/><path d="M0-82 4-43 17-35 5-38 10-14 26-3 9-7 16 12-17-5-22 10 16-26-12 5 13-29-10 5Z" fill="#edf1e6"/></g>
+</defs>
+<g filter="url(#grain)">
+<path fill="#ead7b5" d="M0 0h1440v900H0z"/>
+<circle cx="1030" cy="212" r="85" fill="#f8e9c9"/>
+<path d="m0 353 77-19 60-84 118 5 41 67 72 19 76-40 120 9 59 62 91-15 65-103 119-3 42 66 105 29 85-17 71-77 84 7 55 79V900H0Z" fill="#cfa384"/>
+<path d="m164 255 79 1 39 61-71-15Zm623 2 101 1 30 58-76-20Z" fill="#dfbd97"/>
+<path d="M0 424c174-96 247 32 421-9s222-35 356 4 282-27 399-20 184 18 264 62v439H0Z" fill="#d8a279"/>
+<path d="M0 502c160-66 242-34 379-6s232-43 408-13 265 24 377-1 200-3 276 34v384H0Z" fill="#c27c59"/>
+<!-- Broken arcade: separate cut-paper faces keep the side-on silhouette readable. -->
+<g filter="url(#shadow)">
+<path d="M78 546V310l33-13 19 8 7-24 101 4 9 27 28-7v241h-54V400q-43-69-86 0v146Z" fill="#ae785b"/>
+<path d="M64 536V300l39-13 13 15 7-30 103 4 7 27 26-7v240h-52V390q-44-69-89 0v146Z" fill="#e9c99a"/>
+<path d="m64 300 39-13 13 15 7-30 103 4-8 14-85-2-10 29-24-13-22 9v223H64Z" fill="#f5deb3"/>
+<path d="M334 566V371l19-8 13 10 6-32 44 4 7 24 17-6v203h-37V420h-31v146Z" fill="#d8b183"/>
+<path d="m350 370 16 3 6-32 44 4-8 13-25-2-9 31-24-4Z" fill="#f1d6a6"/>
+<path d="m1240 561-6-182 30-18 42 11-1 189Zm101 0V299l24-18 43 4 13 276Z" fill="#dfbc8b"/>
+<path d="m1341 299 24-18 43 4-4 19-48 8v249h-15Z" fill="#f6dcb0"/>
+</g>
+<g stroke="#ad8664" stroke-width="3" fill="none"><path d="m92 338 18 13-9 24m115 75 16 10-11 27m158-92 13 11-9 18m981-45 17 14-9 23"/></g>
+<path d="M0 586 125 574 237 588 359 565 470 590 590 573 725 596 871 578 1020 588 1180 570 1332 589 1440 572V900H0Z" fill="#ad6149"/>
+<path d="M0 630 133 616 251 632 390 610 519 628 663 616 828 630 1001 611 1165 623 1326 606 1440 621V900H0Z" fill="#914e40"/>
+<!-- Continuous platform anchors the upright crossing in the same ground plane. -->
+<path d="M0 641h180l22-9h235l29 10h257l15-10h205l16-8h256l25 12h200v264H0Z" fill="#b87552"/>
+<path d="m0 641 180 0 22-9h235l29 10h257l15-10h205l16-8h256l25 12h200v23l-217-3-20-10H963l-16 10H744l-18 9H460l-26-10H207l-22 8H0Z" fill="#f0c28a"/>
+<path d="m0 677 175-5 35-10 220 5 31 11 265-2 21-9 193-3 25-8 236 1 32 13 207-4v37l-230-8-25-11-211 2-31 12-199-2-20 13-258-6-35-10-199-3-39 13L0 704Z" fill="#d78e60"/>
+<g fill="none" stroke="#8c503f" stroke-width="3"><path d="m291 681-11 31 19 19-7 37m-12-56-29 12m639-41-17 24 18 24-25 32m25-32 33 6m318-47-10 29 23 17"/></g>
+<path d="m0 793 143-31 49 29 174-14 104 33 156-12 105 30 167-40 116 25 154-38 99 24 173-34v135H0Z" fill="#293b48"/>
+<path d="m0 800 143-27 45 28 178-13 103 33 157-12 105 31 168-40 112 24 157-36 98 22 174-34" stroke="#6e6859" stroke-width="4" fill="none"/>
+<g fill="#e9b57c"><path d="m350 620 21-14 25 5 8 17h-53Zm421 0 15-17 29 5 12 18Zm501-3 19-27 31 7 10 25Z"/></g>
+<g stroke="#6a634c" stroke-width="4" fill="none"><path d="m149 634-8-24m9 17 14-14m-14 9-16-8m1070 10 3-29m-1 18 13-14m-14 10-11-10"/></g>
+<ellipse cx="1090" cy="640" rx="92" ry="10" fill="#273d4b" opacity=".28"/>
+<use href="#tear" fill="#253d4d" transform="translate(14 8)"/>
+<use href="#tear" fill="#fff1cc" stroke="#fff1cc" stroke-width="20" stroke-linejoin="miter" filter="url(#shadow)"/>
+<g clip-path="url(#portal)">
+<path d="M990 290h190v370H990Z" fill="#a8cbd4"/>
+<path d="m987 443 57-65 34 42 36-60 72 93v208H987Z" fill="#eff1e5"/>
+<path d="m990 485 72-30 46 31 72-22v197H990Z" fill="#cfdfdf"/>
+<use href="#pine" transform="translate(1126 471) scale(.6)"/>
+<use href="#pine" transform="translate(1051 497) scale(.52)"/>
+<path d="M993 554q57-39 99-8t96-10v128H993Z" fill="#f4f3e7"/>
+<path d="M1102 540q-49 22-27 43t-19 75" stroke="#a6cbd7" stroke-width="20" fill="none"/>
+<use href="#pine" transform="translate(1132 576) scale(.85)"/>
+<use href="#pine" transform="translate(1021 591) scale(.74)"/>
+<g fill="#fff9e9"><circle cx="1087" cy="391" r="2"/><circle cx="1103" cy="467" r="2"/><circle cx="1062" cy="526" r="2"/><circle cx="1130" cy="418" r="2"/><circle cx="1096" cy="602" r="2"/></g>
+</g>
+<path d="m1038 379-15 18 9 31-20 24 8 29m113 39 13 29-23 23 5 33-27 13" stroke="#fffbe5" stroke-width="4" fill="none"/>
+<g fill="#f9e7b9"><path d="m995 393 4 12 12 4-12 4-4 12-4-12-12-4 12-4Zm191 139 3 9 10 3-10 3-3 10-3-10-10-3 10-3Z"/><path d="m1004 554 8-8 4 4-8 8m159-201 5-12 4 2-5 12m-161 269 8-9 4 4-8 9"/></g>
+<!-- Airborne traveler, scarf and dust all point along the running axis. -->
+<ellipse cx="692" cy="636" rx="46" ry="7" fill="#654a3e" opacity=".35"/>
+<g fill="#eac291" opacity=".85"><path d="m535 624 21-15 22 8 27-18 28 11 28-3 15 20-46 5-28-6-33 5Z"/><path d="m506 615 10-8 14 7-9 6Z"/><path d="m552 593 9-8 9 6-6 8Z"/><circle cx="594" cy="592" r="4"/></g>
+<g stroke="#f6dab0" stroke-width="3" stroke-linecap="round"><path d="M575 552h45m-63 14h31m9-28h20"/></g>
+<g filter="url(#shadow)">
+<path d="m686 557-28 24-29-5-5 11 38 8 40-26Z" fill="#263749"/>
+<path d="m701 558 27 13 10 24 13-4-7-33-30-21Z" fill="#263749"/>
+<path d="m685 508 23-5 19 31-18 32-36-5-4-25Z" fill="#2c4351"/>
+<path d="m684 512-15 20 7 22 13-2 10-35Z" fill="#4c6268"/>
+<path d="m678 520-18 15-12-5-4 8 20 8 27-18m24-14 15 15 22-10" fill="none" stroke="#eccc9b" stroke-width="9" stroke-linejoin="round"/>
+<path d="m697 508-27 11-31-12-29 6-23-16 39 4 19-7 28 12 23-8Z" fill="#b83d36"/>
+<path d="m695 506-23 7-29-13-17 4-27-5 12 7 28-3 31 14 26-9Z" fill="#ea604c"/>
+<path d="m690 499 3-22 16-10 17 12-1 21-17 12Z" fill="#edcda0"/>
+<path d="m687 488 5-18 18-9 18 13 5 12-21-3-13 13Z" fill="#f9e4b9"/>
+<path d="m716 489 12-3 3 9-12 5Z" fill="#263749"/>
+</g>
+<g fill="#f1d1a0" opacity=".6"><path d="m817 549 8-4 5 4-8 4Zm39 7 9-4 5 4-9 4Zm38-2 8-4 5 4-8 4Z"/></g>
+</g>
+</svg>
+<header class="top"><div><div class="eyebrow">There comes a time / 03</div><h1>Crossing Runner</h1><div class="stage">THE SUNKEN COURT &nbsp; / &nbsp; RUN 004</div></div><div class="chips"><div class="chip score"><div class="eyebrow">Score</div><strong>02,480</strong></div><div class="chip timer"><div class="eyebrow">Crossing closes</div><strong>00:08<small>.42</small></strong><div class="track"></div></div></div></header>
+<div class="scene-label">SIDE RUNNER — PAPER WORLD STUDY</div>
+<div class="destination"><div class="eyebrow">Crossing 04</div><strong>Somewhere, winter.</strong></div>
+<div class="lower"><div class="dash"><span class="key">SPACE</span><span>DASH</span><span class="charges" role="img" aria-label="Two of three dash charges available"><i></i><i></i><i></i></span></div><div class="moment">The world won't wait.</div></div>
+<footer class="footer"><nav aria-label="Visual directions"><a href="/view-drafts/tilted-diorama.html">01 · Tilted Diorama</a><a href="/view-drafts/low-poly-3d.html">02 · Low-poly 3D</a><a href="/view-drafts/side-runner.html" aria-current="page">03 · Side Runner</a><a href="/view-drafts/over-shoulder.html">04 · Over Shoulder</a></nav><div class="study">ONE MOMENT. FOUR PERSPECTIVES.<br><span>VISUAL CONCEPT / NOT PLAYABLE</span></div></footer>
+</main>
+</body>
+</html>
