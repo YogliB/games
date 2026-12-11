@@ -29,6 +29,11 @@ wherever the line ends.
 - Crossings are bi-directional — a door that brought you somewhere can
   take you back, but return is still an opening like any other:
   unpredictable, unscheduled, never guaranteed.
+- Crossings can't happen anywhere — they only occur at certain fixed
+  places, like stations on the lines.
+- Control technology can gatekeep or open crossings at those fixed
+  sites, but it can't guarantee a specific time — openings stay
+  probabilistic even for the civs that control them.
 - People can make choices that matter to the people they meet without
   the game having to track butterfly effects across timelines.
 
@@ -160,11 +165,12 @@ mechanics and the problems they create, not yet canon.
   immigration, contraband, contamination — with no mechanism to negotiate
   *when* the door opens. Arrival is uncontrollable; response is
   controllable. The civ that prepares beats the civ that owns the line.
-- **Control is a knowledge war.** Control tech is the difference between
-  owning a door and owning the schedule. Whoever cracks it first gets a
-  monopoly on timing: who arrives, when, or whether anyone arrives. You
-  can't spy through a door that never opens for you — intelligence runs on
-  guesses, defection, and reading the other's physics.
+- **Control is a knowledge war.** Control tech can gatekeep or trigger
+  openings at fixed crossing sites — it shifts the odds, never the
+  certainty. Whoever cracks it first gets asymmetric leverage: they can
+  make a door open more often, hold it longer, or keep rivals waiting.
+  You can't spy through a door that never opens for you — intelligence
+  runs on guesses, defection, and reading the other's physics.
 - **Border discrimination.** A controlled crossing can open for ally X,
   delay for the unaligned, close for enemy Y — even though the destination
   is fixed. Lottery-era doors are democratic; controlled doors are policy.
@@ -222,8 +228,6 @@ the natural game board for this universe.
   interface, a CLI, input injection?
 - When an element repeats across games, what counts as its fixed core
   and what is each game free to re-skin?
-- Does control technology gatekeep existing crossings, or can it create
-  new lines? (Rent-seeking vs. expansion — different games.)
 - Can the same place be a destination in multiple crossings at different
   eras? Is "era" per-world or universal?
 - Rough scale: how many civilizations, how many crossings, how often do
