@@ -49,11 +49,6 @@ events. Test overrides: `--spawn=x,y`, `--crossing=x,y`,
   palette row + its band shapes in `BANDS`, not per-shape conditionals.
 - Tunables are CLI args (above), not constants scattered through logic.
 
-## Visual reference
-
-`../../docs/paper-worlds.html` is the chosen art-direction study; keep `_draw`
-output aligned with it when touching visuals.
-
 ## What to harvest for the next game
 
 - `-- --agent` autopilot + `--playtest` logging: headless agent playtests
