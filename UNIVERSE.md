@@ -104,10 +104,6 @@ Genre: arcade. Constraints for the prototype:
 Working exploration from design discussions — candidate
 mechanics and the problems they create, not yet canon.
 
-discussions 2026-12-11. Companion to `UNIVERSE.md` (canon). Nothing here is
-canon until it lands there — this doc holds candidate mechanics and the
-problems they create.
-
 ### Crossings timeline (clarified)
 
 - First crossings: appear randomly, uncontrollable, but each always leads
@@ -120,7 +116,7 @@ problems they create.
 
 ### Problems the universe generates
 
-### From the core rules
+#### From the core rules
 
 - **You can't go home.** Your city still exists in space, but the crossing
   back leads to the wrong era, hasn't opened yet, or never will. Every
@@ -154,7 +150,7 @@ problems they create.
 - **The end of the line is a place.** Where lines end, there's no future
   connection. Everyone there is stuck permanently, and knows it.
 
-### From the control layer
+#### From the control layer
 
 - **Forced border contact.** A civ's line can pass through or near another
   civ's space-time whether they want it or not. Unplanned arrivals,
@@ -210,12 +206,6 @@ the natural game board for this universe.
 5. **Surveyor exploration** — chart crossings, log era+place, sell the
    fresh intel. Needs content depth.
 
-- What does control technology concretely do — hold open, predict, or
-  filter by traveler? (Affects which problems are playable.)
-- Can a controlled crossing discriminate by identity, or only by origin
-  line? Discrimination-by-identity is a much darker mechanic.
-- Do partnerships create shared infrastructure, or just shared schedules?
-- Is there a galactic "civilization" layer, or only bilateral civ-to-civ?
 
 ## Open questions
 
@@ -225,12 +215,20 @@ the natural game board for this universe.
 - Who or what created the crossing technology? (In-universe unknown;
   is it also out-of-universe undecided forever, or may a game reveal
   it?)
-- Which arcade idea is the first game — crossing runner, racing, or
-  delivery?
 - What does "playable by agents" concretely require — a headless/API
   interface, a CLI, input injection?
 - When an element repeats across games, what counts as its fixed core
   and what is each game free to re-skin?
+- Are crossings reversible? Can a door that brought you somewhere take
+  you back, or is every crossing effectively one-way?
+- Does control technology gatekeep existing crossings, or can it create
+  new lines? (Rent-seeking vs. expansion — different games.)
+- Can the same place be a destination in multiple crossings at different
+  eras? Is "era" per-world or universal?
+- Rough scale: how many civilizations, how many crossings, how often do
+  openings happen?
+- How did humanity get its first crossing — accident, volunteers, or
+  something else?
 - What does control technology concretely do — hold open, predict, or
   filter by traveler? Can a controlled crossing discriminate by identity?
 - Do partnerships create shared infrastructure, or just shared schedules?
