@@ -28,12 +28,30 @@ func _ready() -> void:
 	ground = Node2D.new()
 	add_child(ground)
 	var bg := ColorRect.new()
-	bg.color = Color(0.72, 0.5, 0.34)
+	bg.color = Color(0.55, 0.35, 0.22)
 	bg.size = Vector2(4000, 4000)
 	bg.position = Vector2(-2000, -2000)
 	bg.z_index = -10
 	add_child(bg)
+	var tile_tex := tex("tile-ground-desert.png")
+	if tile_tex != null:
+		for gx in range(-2, 3):
+			for gy in range(-2, 3):
+				var tile := Sprite2D.new()
+				tile.texture = tile_tex
+				tile.centered = false
+				tile.scale = Vector2(1, TILT)
+				tile.position = project(Vector2(gx * 512, gy * 512))
+				tile.z_index = -9
+				add_child(tile)
 	spawn_door(Vector2(280, -60))
+	spawn_prop("prop-crate.png", Vector2(-140, 90), 0.35)
+	spawn_prop("prop-crate.png", Vector2(-180, 60), 0.35)
+	spawn_prop("prop-lantern.png", Vector2(-80, 30), 0.35)
+	spawn_prop("prop-lantern.png", Vector2(200, 120), 0.35)
+	spawn_prop("prop-signpost.png", Vector2(40, 140), 0.35)
+	spawn_prop("prop-bedroll.png", Vector2(-220, 140), 0.35)
+	spawn_prop("prop-jug.png", Vector2(-120, 150), 0.35)
 	player = Sprite2D.new()
 	player.texture = tex("02-surveyor.png")
 	player.scale = Vector2(2, 2)
@@ -59,6 +77,16 @@ func spawn_door(pos: Vector2) -> void:
 	door.position = project(pos)
 	door.z_index = 0
 	add_child(door)
+
+func spawn_prop(file: String, pos: Vector2, s: float) -> void:
+	var sp := Sprite2D.new()
+	var t := tex(file)
+	if t == null:
+		return
+	sp.texture = t
+	sp.scale = Vector2(s, s)
+	sp.position = project(pos)
+	add_child(sp)
 
 func _process(delta: float) -> void:
 	var dir := Vector2.ZERO
