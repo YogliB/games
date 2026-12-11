@@ -26,6 +26,9 @@ wherever the line ends.
 - Crossings are not a way to revisit and rewrite history.
 - A destination isn't available in multiple eras; conventional travel is
   too slow to offer a practical way around that constraint.
+- Crossings are bi-directional — a door that brought you somewhere can
+  take you back, but return is still an opening like any other:
+  unpredictable, unscheduled, never guaranteed.
 - People can make choices that matter to the people they meet without
   the game having to track butterfly effects across timelines.
 
@@ -219,8 +222,6 @@ the natural game board for this universe.
   interface, a CLI, input injection?
 - When an element repeats across games, what counts as its fixed core
   and what is each game free to re-skin?
-- Are crossings reversible? Can a door that brought you somewhere take
-  you back, or is every crossing effectively one-way?
 - Does control technology gatekeep existing crossings, or can it create
   new lines? (Rent-seeking vs. expansion — different games.)
 - Can the same place be a destination in multiple crossings at different
