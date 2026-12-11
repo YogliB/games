@@ -34,6 +34,11 @@ wherever the line ends.
 - Control technology can gatekeep or open crossings at those fixed
   sites, but it can't guarantee a specific time — openings stay
   probabilistic even for the civs that control them.
+- "Era" is per-world local time — every civilization keeps its own
+  clock; there is no universal timeline.
+- A place can be reachable at multiple eras through distinct crossings —
+  unless a controlling civilization gatekeeps, restricting which eras
+  or places outsiders can reach.
 - People can make choices that matter to the people they meet without
   the game having to track butterfly effects across timelines.
 
@@ -228,8 +233,6 @@ the natural game board for this universe.
   interface, a CLI, input injection?
 - When an element repeats across games, what counts as its fixed core
   and what is each game free to re-skin?
-- Can the same place be a destination in multiple crossings at different
-  eras? Is "era" per-world or universal?
 - Rough scale: how many civilizations, how many crossings, how often do
   openings happen?
 - How did humanity get its first crossing — accident, volunteers, or
