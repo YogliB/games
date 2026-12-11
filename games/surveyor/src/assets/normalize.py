@@ -51,10 +51,12 @@ def snap_to_grid(img, size):
 
 
 def quantize(img, colors):
-    alpha = img.split()[3]
+    has_alpha = img.mode == "RGBA"
+    alpha = img.split()[3] if has_alpha else None
     rgb = img.convert("RGB").quantize(colors=colors, method=Image.MEDIANCUT)
     out = rgb.convert("RGBA")
-    out.putalpha(alpha)
+    if alpha is not None:
+        out.putalpha(alpha)
     return out
 
 
