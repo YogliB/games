@@ -45,6 +45,7 @@ func _ready() -> void:
 				tile.z_index = -9
 				add_child(tile)
 	spawn_door(Vector2(280, -60))
+	spawn_building(Vector2(-230, -130))
 	spawn_prop("prop-crate.png", Vector2(-140, 90), 0.35)
 	spawn_prop("prop-crate.png", Vector2(-180, 60), 0.35)
 	spawn_prop("prop-lantern.png", Vector2(-80, 30), 0.35)
@@ -77,6 +78,19 @@ func spawn_door(pos: Vector2) -> void:
 	door.position = project(pos)
 	door.z_index = 0
 	add_child(door)
+
+func spawn_building(pos: Vector2) -> void:
+	var sp := Sprite2D.new()
+	var t := tex("building-waystation.png")
+	if t == null:
+		return
+	var s := 0.4
+	sp.texture = t
+	sp.scale = Vector2(s, s)
+	var foot := project(pos)
+	sp.position = foot + Vector2(0, -t.get_height() * s / 2)
+	sp.z_index = 0
+	add_child(sp)
 
 func spawn_prop(file: String, pos: Vector2, s: float) -> void:
 	var sp := Sprite2D.new()
