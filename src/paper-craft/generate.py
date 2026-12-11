@@ -178,7 +178,7 @@ def main():
     tear_rim("tear-rim.png")
     manifest = {
         "assets": [
-            {"file": n, "source": {"kind": "procedural", "tool": "assets/paper-craft/generate.py"},
+            {"file": n, "source": {"kind": "procedural", "tool": "src/paper-craft/generate.py"},
              "license": "original — project-owned", "technical_checks_passed": False}
             for n in ["ruin-desert-a.png", "ruin-winter-a.png", "ruin-desert-b.png",
                       "ruin-winter-b.png", "ground-desert.png", "ground-winter.png",

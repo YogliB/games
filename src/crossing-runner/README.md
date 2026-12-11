@@ -51,7 +51,7 @@ events. Test overrides: `--spawn=x,y`, `--crossing=x,y`,
 
 ## Visual reference
 
-`../paper-worlds.html` is the chosen art-direction study; keep `_draw`
+`../../docs/paper-worlds.html` is the chosen art-direction study; keep `_draw`
 output aligned with it when touching visuals.
 
 ## What to harvest for the next game

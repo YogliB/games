@@ -1,6 +1,6 @@
 extends Node2D
 
-var out_dir := "/Users/yboaronben/dev/oss/games/assets/paper-craft/output/"
+var out_dir := "/Users/yboaronben/dev/oss/games/src/paper-craft/output/"
 
 func tex(file: String) -> ImageTexture:
 	var img := Image.load_from_file(out_dir + file)
