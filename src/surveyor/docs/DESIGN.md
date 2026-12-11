@@ -1,7 +1,7 @@
 # Surveyor (working title) — one-page design
 
 First game in the *There Comes a Time* universe. Genre: exploration mystery.
-Canon rules: read `../UNIVERSE.md` — everything the player experiences must
+Canon rules: read `../../../docs/UNIVERSE.md` — everything the player experiences must
 follow them.
 
 ## Player fantasy
