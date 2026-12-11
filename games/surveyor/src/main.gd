@@ -42,6 +42,10 @@ func _ready() -> void:
 	camera = Camera2D.new()
 	camera.zoom = Vector2(1.6, 1.6)
 	add_child(camera)
+	if "--shot" in OS.get_cmdline_user_args():
+		await get_tree().create_timer(0.5).timeout
+		get_viewport().get_texture().get_image().save_png("/tmp/surveyor-shot.png")
+		print("shot saved")
 
 func spawn_door(pos: Vector2) -> void:
 	var door := Sprite2D.new()
