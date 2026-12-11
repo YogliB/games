@@ -14,7 +14,7 @@ between Rust Desert and Deep Winter.
 Run from the repo root:
 
 ```sh
-"$HOME/Apps/Godot.app/Contents/MacOS/Godot" --path crossing-runner
+"$HOME/Apps/Godot.app/Contents/MacOS/Godot" --path games/crossing-runner/src
 ```
 
 Controls: arrows/WASD or left stick/D-pad moves, Space / joypad A dashes,
@@ -31,7 +31,7 @@ hold R (or joypad Back) to restart.
 ## Agent mode
 
 ```sh
-"$HOME/Apps/Godot.app/Contents/MacOS/Godot" --headless --path crossing-runner -- --agent [--playtest] [--seed=N]
+"$HOME/Apps/Godot.app/Contents/MacOS/Godot" --headless --path games/crossing-runner/src -- --agent [--playtest] [--seed=N]
 ```
 
 `--playtest` prints one `PLAYTEST ...` line per second plus open/cross/close

@@ -106,7 +106,7 @@ civilization instead.
 ## First game
 
 **Decided 2026-12-11: exploration mystery — the crossing surveyor.**
-Design doc: `src/surveyor/docs/DESIGN.md`. Camera: tilted diorama. Visuals: pixel
+Design doc: `games/surveyor/docs/DESIGN.md`. Camera: tilted diorama. Visuals: pixel
 HD-2D. Win condition: uncover what the crossing network is. Waiting costs
 supplies. Original prototype constraints (kept for any prototype):
 
