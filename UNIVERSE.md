@@ -105,12 +105,14 @@ civilization instead.
 
 ## First game
 
-Genre: arcade. Constraints for the prototype:
+**Decided 2026-12-11: exploration mystery — the crossing surveyor.**
+Design doc: `surveyor/DESIGN.md`. Camera: tilted diorama. Visuals: pixel
+HD-2D. Win condition: uncover what the crossing network is. Waiting costs
+supplies. Original prototype constraints (kept for any prototype):
 
 - Small — first game, programmer's first game.
 - Something the creator would actually want to play.
 - Fixed-screen point-and-click is out.
-- Arcade, racing, or exploration are all on the table.
 - Test: would I play one more round even knowing nothing about the lore?
 
 ## Title & tone
