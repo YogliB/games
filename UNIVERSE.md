@@ -39,6 +39,10 @@ wherever the line ends.
 - A place can be reachable at multiple eras through distinct crossings —
   unless a controlling civilization gatekeeps, restricting which eras
   or places outsiders can reach.
+- The universe is sparse-to-moderate: enough civilizations and crossing
+  sites for routes and partnerships to exist, but the chance of meeting
+  another civilization in your own time is near absolute zero — all
+  meaningful contact is cross-era, through crossings.
 - People can make choices that matter to the people they meet without
   the game having to track butterfly effects across timelines.
 
