@@ -72,6 +72,11 @@ The phenomenon is real and recurrent: openings and closings just
 happen. Only a few civilizations ever managed to control it, and even
 they may not know who created the technology or how it works.
 
+Humanity's arc: the first crossing humanity encountered was hostile.
+Humanity later tried and failed to develop crossing technology on its
+own — and in the far future received it as a gift from another
+civilization instead.
+
 ## Game ideas
 
 - Racing across time — courses that run through crossings into
@@ -237,10 +242,8 @@ the natural game board for this universe.
   interface, a CLI, input injection?
 - When an element repeats across games, what counts as its fixed core
   and what is each game free to re-skin?
-- Rough scale: how many civilizations, how many crossings, how often do
-  openings happen?
-- How did humanity get its first crossing — accident, volunteers, or
-  something else?
+- How often do openings happen, roughly? (Sparse-to-moderate density is
+  decided; the actual cadence is not.)
 - What does control technology concretely do — hold open, predict, or
   filter by traveler? Can a controlled crossing discriminate by identity?
 - Do partnerships create shared infrastructure, or just shared schedules?
