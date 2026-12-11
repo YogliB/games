@@ -38,7 +38,13 @@ const SCENES := {
 		"building": false,
 		"door_pos": Vector2(-240, -80),
 		"spawn": Vector2(240, 60),
-		"drains_supplies": true,
+		"drains_supplies": false,
+		"chart_points": [
+			["frozen-camp", Vector2(-320, 160), "An abandoned camp. Bedroll frozen stiff, supplies left behind - whoever was here left in a hurry, or never left at all."],
+			["dead-pines", Vector2(180, -180), "A row of dead pines, snapped at the trunk. Whatever froze this place did it fast."],
+			["stone-foundations", Vector2(420, 200), "Stone foundations under the ice. Someone built here, long before the cold."],
+			["strange-tracks", Vector2(-80, -240), "Tracks in the snow, too big for anything you know. They end at the crossing site."],
+		],
 	},
 }
 
@@ -52,6 +58,9 @@ var door_label: Label
 var scene_label: Label
 
 var current_scene := "hub"
+var discovered := {}
+var chart_markers := []
+var toast_label: Label
 var supplies := 100.0
 var door_state := "open"
 var door_timer := 0.0
@@ -105,6 +114,11 @@ func _ready() -> void:
 	scene_label = Label.new()
 	scene_label.position = Vector2(20, 68)
 	hud.add_child(scene_label)
+	toast_label = Label.new()
+	toast_label.position = Vector2(20, 620)
+	toast_label.size = Vector2(900, 60)
+	toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hud.add_child(toast_label)
 	fade = ColorRect.new()
 	fade.color = Color(0, 0, 0, 0)
 	fade.size = Vector2(1280, 720)
@@ -150,6 +164,9 @@ func build_scene(name: String) -> void:
 		spawn_building(Vector2(-230, -130))
 	for entry in def["props"]:
 		spawn_prop(entry[0], entry[1], entry[2])
+	chart_markers = []
+	for point in def.get("chart_points", []):
+		spawn_chart_marker(point)
 	spawn_door(def["door_pos"])
 	player_pos = def["spawn"]
 	if player == null:
@@ -189,6 +206,19 @@ func spawn_prop(file: String, pos: Vector2, s: float) -> void:
 	sp.scale = Vector2(s, s)
 	sp.position = project(pos)
 	world.add_child(sp)
+
+func spawn_chart_marker(point: Array) -> void:
+	var marker := Node2D.new()
+	marker.position = project(point[1])
+	var dot := Sprite2D.new()
+	var img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
+	img.fill(Color(1.0, 0.85, 0.3, 0.9))
+	dot.texture = ImageTexture.create_from_image(img)
+	dot.scale = Vector2(1, 1) if not discovered.has(point[0]) else Vector2(0.5, 0.5)
+	marker.add_child(dot)
+	marker.z_index = 0
+	world.add_child(marker)
+	chart_markers.append({"id": point[0], "pos": point[1], "text": point[2], "node": dot})
 
 var door_sprite: Sprite2D
 
@@ -231,7 +261,18 @@ func agent_dir() -> Vector2:
 		return (door_pos() - player_pos).normalized() if player_pos.distance_to(door_pos()) > 10 else Vector2.ZERO
 	match agent_state:
 		"explore":
-			if elapsed > 4.0 and door_state == "open":
+			var target := Vector2.ZERO
+			var best := 1e9
+			for marker in chart_markers:
+				if discovered.has(marker["id"]):
+					continue
+				var d: float = player_pos.distance_to(marker["pos"])
+				if d < best:
+					best = d
+					target = marker["pos"]
+			if target != Vector2.ZERO:
+				return (target - player_pos).normalized()
+			if door_state == "open":
 				agent_state = "return"
 			return Vector2(sin(elapsed * 0.8), cos(elapsed * 0.6)).normalized()
 		"return":
@@ -289,6 +330,7 @@ func _process(delta: float) -> void:
 	var dir := agent_dir() if agent_mode else input_dir()
 	move_player(dir, delta)
 	try_cross()
+	check_chart_points()
 	update_door(delta)
 	if SCENES[current_scene]["drains_supplies"]:
 		supplies = max(0.0, supplies - SUPPLY_DRAIN * delta)
@@ -304,6 +346,19 @@ func _process(delta: float) -> void:
 	if playtest and log_tick >= 1.0:
 		log_tick = 0.0
 		print("PLAYTEST t=", snapped(elapsed, 0.1), " scene=", current_scene, " pos=", player_pos.round(), " supplies=", snapped(supplies, 0.1), " door=", door_state)
+
+func check_chart_points() -> void:
+	for marker in chart_markers:
+		if discovered.has(marker["id"]):
+			continue
+		if player_pos.distance_to(marker["pos"]) < 50.0:
+			discovered[marker["id"]] = current_scene
+			marker["node"].scale = Vector2(0.5, 0.5)
+			marker["node"].modulate.a = 0.5
+			toast_label.text = "Charted: " + marker["text"]
+			scene_label.text = current_scene + "  charted: " + str(len(discovered)) + "  crossings: " + str(crossings)
+			if playtest:
+				print("PLAYTEST charted id=", marker["id"], " scene=", current_scene, " t=", snapped(elapsed, 0.1))
 
 func force_home() -> void:
 	current_scene = "hub"
