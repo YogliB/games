@@ -1,18 +1,21 @@
 # There Comes a Time (working title)
 
-Universe bible — captured 2026-12-10. Pre-production: no genre chosen,
-no code yet. This doc is the source of truth for the shared universe;
-individual games can stand alone.
+Universe bible. This is the source of truth for the shared setting. The
+first game is still open; the repo contains two experiments.
+
+![Clean-line concept illustration of a violet crossing at a hillside waystation](waystation-gate-clean-line.png)
+
+*Selected concept art: one civilization's controlled gate at a waystation.*
 
 ## Premise
 
 What if the universe isn't empty, but its civilizations almost never
-overlap in time? Humanity never cracked interstellar travel at speeds
-that make ordinary journeys practical. Instead, people can physically
-travel to other solar systems through crossings that lead to a fixed
-place in a specific era. You can go there, but you can't choose when
-you arrive. Time is part of the geography, whether or not the player
-ever sees a map.
+overlap in time? Civilizations rise and disappear without meeting. Humanity
+never cracked interstellar travel at speeds that make ordinary journeys
+practical. Instead, people travel to other solar systems through
+crossings that lead to a fixed place in a specific era. You can go
+there, but you can't choose when you arrive. Time is part of the
+geography, whether or not the player ever sees a map.
 
 The universe works less like open space and more like a train:
 reachable places are stations on fixed lines, each station existing in
@@ -24,8 +27,12 @@ wherever the line ends.
 ## World rules
 
 - Crossings are not a way to revisit and rewrite history.
-- A destination isn't available in multiple eras; conventional travel is
-  too slow to offer a practical way around that constraint.
+- Each crossing leads to one place and era. You arrive physically, but
+  not in your own "now." Think of a Mass Effect relay with a fixed era
+  as well as a fixed place. Conventional travel is too slow to bypass
+  the crossing and reach the same destination in a different era. The
+  player makes choices within that geography without having to solve a
+  time paradox after each one.
 - Crossings are bi-directional — a door that brought you somewhere can
   take you back, but return is still an opening like any other:
   unpredictable, unscheduled, never guaranteed.
@@ -36,15 +43,31 @@ wherever the line ends.
   probabilistic even for the civs that control them.
 - "Era" is per-world local time — every civilization keeps its own
   clock; there is no universal timeline.
-- A place can be reachable at multiple eras through distinct crossings —
-  unless a controlling civilization gatekeeps, restricting which eras
-  or places outsiders can reach.
+- Distinct crossings can lead to the same world in different eras. Each
+  is a separate fixed destination, not a way to pick a new arrival time.
+  A controlling civilization can restrict which of these routes outsiders
+  may use.
 - The universe is sparse-to-moderate: enough civilizations and crossing
   sites for routes and partnerships to exist, but the chance of meeting
   another civilization in your own time is near absolute zero — all
   meaningful contact is cross-era, through crossings.
 - People can make choices that matter to the people they meet without
   the game having to track butterfly effects across timelines.
+
+## Gates and visual language
+
+- **Wild gates** are a natural phenomenon. They look the same across
+  worlds: a small, raw violet threshold with no built frame.
+- **Controlled gates** are built around the phenomenon. Their architecture
+  varies by civilization and can be large enough for a train. Size alone
+  can tell the story: a wild opening is raw; a controlled one is infrastructure.
+- **Shared signature:** the violet threshold, not the frame. Games should
+  read as part of the same universe even across genres. Borrow that principle
+  from Borderlands without borrowing its look.
+- **Selected art direction:** clean-line print/comic illustration with
+  thin outlines, flat colors, and hard shadows. It was chosen over a 3D
+  miniature look and a painterly look in a comparison of the same
+  waystation. Surveyor's pixel-art hub felt too generic to set the direction.
 
 ## Shared universe
 
@@ -105,15 +128,28 @@ civilization instead.
 
 ## First game
 
-**Decided 2026-12-11: exploration mystery — the crossing surveyor.**
-Design doc: `games/surveyor/docs/DESIGN.md`. Camera: tilted diorama. Visuals: pixel
-HD-2D. Win condition: uncover what the crossing network is. Waiting costs
-supplies. Original prototype constraints (kept for any prototype):
+**Open.** Arcade, racing, and exploration are still options. Start small
+for a programmer new to making games, but make something worth playing.
+Fixed-screen point-and-click is out. Prototype test: is a one-minute loop
+fun enough to replay without knowing any of the lore?
 
-- Small — first game, programmer's first game.
-- Something the creator would actually want to play.
-- Fixed-screen point-and-click is out.
-- Test: would I play one more round even knowing nothing about the lore?
+- [Crossing Runner](../games/crossing-runner/README.md): closed arcade
+  experiment. The chase gave the player too few meaningful decisions to
+  carry a game on its own.
+- [Surveyor](../games/surveyor/docs/DESIGN.md): working Godot exploration
+  prototype. The player can leave the hub, collect clues, and return.
+  The pixel-art hub felt generic and the clues do not yet add up to a
+  payoff. Its design is a record of the experiment, not a commitment to
+  make it the first game.
+
+Design references: Mass Effect for big mysteries, reveals, and growth in
+both story and abilities without crafting; Tales from the Borderlands
+for wild humor. Both are reference points for distinctive graphics, even
+though their looks differ.
+
+**Proposed visual test, not yet agreed:** render the same gate and
+waystation as a racing frame and a quiet mystery frame. Do both read as
+part of the same universe without a logo?
 
 ## Title & tone
 
