@@ -13,6 +13,8 @@ its own directory and docs when it exists — no shared code yet.
   controls, rules, structure, and agent mode.
 - **Assets:** original or free/open-licensed only. Procedurally generated
   visuals (code-drawn) preferred while prototyping — no external downloads.
+- **Godot scripting:** default to GDScript; use C# only when a specific need
+  justifies the extra toolchain.
 - **Palettes/data over conditionals:** per-world look lives in tables
   (e.g. `PALETTES`), not scattered `if world ==` branches.
 - **Playable by humans and agents:** every game needs a human input path
