@@ -23,5 +23,8 @@ its own directory and docs when it exists — no shared code yet.
 - **Verify before done:** headless run (`--headless --path <game>`) must
   start and tick without script errors; run a `--playtest` session for
   gameplay changes.
+- **Persist non-obvious learnings:** when you discover something future
+  agents need — commands, quirks, constraints — record it in `AGENTS.md`
+  or the game's README instead of leaving it in chat.
 - Keep visual studies (`*-worlds.html` etc.) only for the chosen direction;
   delete rejected drafts rather than letting them pile up in the root.
