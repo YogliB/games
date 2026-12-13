@@ -76,10 +76,10 @@ humanity joining something bigger. Each game or story stands on its
 own. They can share places, characters, or events, but none of that is
 required, and they don't have to share a genre. When an element does
 repeat, its core stays canon across games — the same place, event, or
-rule underneath, even if each game renders it in its own graphics and
-style. Humanity's first
-generation of travelers is a possible backdrop, not the central plot of
-the universe.
+rule underneath. All games use the selected clean-line print/comic art
+direction. Variations in density and palette must stay within that
+style. Humanity's first generation of travelers is a possible backdrop,
+not the central plot of the universe.
 
 ## Story seed
 
