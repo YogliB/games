@@ -1,59 +1,130 @@
-extends Node2D
+extends Node3D
 
 const Battle = preload("res://src/battle.gd")
+const TravelerSquad = preload("res://src/travelers.gd")
 
-const INK := Color(0.055, 0.09, 0.18)
-const PAPER := Color(0.91, 0.86, 0.71)
-const CREAM := Color(0.78, 0.76, 0.65)
-const VIOLET := Color(0.62, 0.32, 0.95)
-const SKY := Color(0.22, 0.25, 0.49)
-const WATER := Color(0.12, 0.29, 0.48)
-const CORAL := Color(0.91, 0.47, 0.42)
-const TEAL_DARK := Color(0.08, 0.31, 0.32)
-const GRASS_LOW := Color(0.20, 0.49, 0.43)
-const GRASS_MID := Color(0.25, 0.57, 0.45)
-const GRASS_HIGH := Color(0.34, 0.62, 0.47)
-const SLATE := Color(0.29, 0.34, 0.45)
-const SLATE_LIGHT := Color(0.48, 0.53, 0.64)
-const TILE_W := 67.0
-const TILE_H := 27.0
-const LIFT := 18.0
-const PINES := [Vector2(0.7, 3.0), Vector2(1.4, 4.3), Vector2(3.6, 1.2), Vector2(5.7, 2.0), Vector2(6.8, 4.8), Vector2(2.2, 6.4)]
-const FLOWERS := [Vector2(1.8, 2.5), Vector2(2.8, 3.2), Vector2(4.2, 2.5), Vector2(5.2, 5.5), Vector2(6.2, 6.5), Vector2(1.3, 5.2)]
-const TUFTS := [Vector2(1.2, 2.1), Vector2(1.7, 3.1), Vector2(2.3, 3.8), Vector2(2.6, 1.5), Vector2(3.1, 1.7), Vector2(3.5, 4.7), Vector2(3.7, 5.7), Vector2(4.2, 6.5), Vector2(4.7, 2.2), Vector2(5.1, 3.5), Vector2(5.6, 6.2), Vector2(6.1, 5.1), Vector2(6.4, 3.4), Vector2(6.8, 2.4), Vector2(6.9, 6.8), Vector2(2.0, 6.8), Vector2(1.1, 5.8), Vector2(0.9, 4.5)]
-const PAVERS := [Vector2i(7, 7), Vector2i(6, 7), Vector2i(6, 6), Vector2i(5, 6), Vector2i(5, 5), Vector2i(3, 5), Vector2i(2, 5), Vector2i(2, 4), Vector2i(2, 3), Vector2i(2, 2), Vector2i(5, 4), Vector2i(5, 3), Vector2i(4, 2), Vector2i(3, 2), Vector2i(2, 2)]
+const TILE_M := 2.0
+const ELEVATION_M := 1.4
+const CLIFF_BOTTOM := -1.75
+const WATER_Y := -0.58
+const GRASS_HIGH := Color(0.55, 0.71, 0.58)
+const GRASS_MID := Color(0.46, 0.65, 0.53)
+const GRASS_LOW := Color(0.38, 0.57, 0.47)
+const CLIFF := Color(0.43, 0.33, 0.25)
+const CLIFF_DARK := Color(0.30, 0.24, 0.20)
+const PAVING := Color(0.66, 0.62, 0.51)
+const PAVING_LIGHT := Color(0.75, 0.70, 0.58)
+const GRAVEL := Color(0.29, 0.28, 0.25)
+const WATER := Color(0.065, 0.33, 0.36)
+const LIMESTONE := Color(0.82, 0.76, 0.62)
+const LIMESTONE_LIGHT := Color(0.91, 0.85, 0.69)
+const VIOLET := Color(0.60, 0.25, 0.96)
+const VIOLET_GLOW := Color(0.77, 0.46, 1.0)
+const TEAL := Color(0.12, 0.48, 0.46)
+const TEAL_DARK := Color(0.06, 0.28, 0.30)
+const STEEL := Color(0.15, 0.17, 0.18)
+const WOOD := Color(0.25, 0.16, 0.11)
+const MUSTARD := Color(0.82, 0.55, 0.12)
+const CREAM_STRIPE := Color(0.91, 0.80, 0.55)
+const WINDOW := Color(0.08, 0.12, 0.16)
+const AMBER := Color(1.0, 0.68, 0.16)
+const RED := Color(0.82, 0.14, 0.15)
+const TRUNK := Color(0.25, 0.15, 0.10)
+const LEAF := Color(0.30, 0.49, 0.35)
+const LEAF_LIGHT := Color(0.43, 0.60, 0.40)
+const FLOWER := Color(0.94, 0.91, 0.78)
+const PAVED_TILES := [
+	Vector2i(7, 7), Vector2i(6, 7), Vector2i(7, 6), Vector2i(6, 6), Vector2i(5, 7), Vector2i(7, 5), Vector2i(5, 6), Vector2i(6, 5),
+	Vector2i(1, 1), Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 1), Vector2i(2, 2), Vector2i(1, 3), Vector2i(3, 1), Vector2i(2, 0), Vector2i(0, 3),
+	Vector2i(3, 2), Vector2i(3, 3), Vector2i(3, 4), Vector2i(3, 5), Vector2i(3, 6),
+	Vector2i(5, 2), Vector2i(5, 3), Vector2i(5, 4), Vector2i(5, 5), Vector2i(5, 6),
+]
+const TREES := [Vector2(0.8, 3.1), Vector2(1.6, 4.5), Vector2(3.4, 1.2), Vector2(5.8, 2.1), Vector2(6.7, 4.8), Vector2(2.2, 6.5)]
+const FLOWERS_AT := [Vector2(1.8, 2.5), Vector2(2.8, 3.2), Vector2(4.2, 1.7), Vector2(5.2, 5.5), Vector2(6.2, 6.5), Vector2(1.3, 5.2), Vector2(6.8, 3.5)]
+const TUFTS := [Vector2(1.2, 2.1), Vector2(1.7, 3.1), Vector2(2.3, 3.8), Vector2(2.6, 1.5), Vector2(3.1, 1.7), Vector2(3.5, 4.7), Vector2(3.7, 5.7), Vector2(4.2, 6.5), Vector2(4.7, 1.4), Vector2(5.1, 3.5), Vector2(5.6, 6.2), Vector2(6.1, 5.1), Vector2(6.4, 3.4), Vector2(6.8, 2.4), Vector2(6.9, 6.8), Vector2(2.0, 6.8), Vector2(1.1, 5.8), Vector2(0.9, 4.5)]
+const MAX_ROUTE_BEADS := 150
 
 var battle: Battle
 var selected := -1
 var cursor := Vector2i(6, 6)
 var hover_tile := Vector2i(-1, -1)
 var cursor_visible := false
+var camera: Camera3D
+var materials := {}
+var visual_time := 0.0
+var squad_views := {}
+var selection_ring: MeshInstance3D
+var selection_disc: MeshInstance3D
+var cursor_root: Node3D
+var route_beads: Array[MeshInstance3D] = []
+var route_flags: Array[Node3D] = []
+var warning_markers: Array[MeshInstance3D] = []
+var gate_threshold: MeshInstance3D
+var gate_open_material: StandardMaterial3D
+var gate_closed_material: StandardMaterial3D
+var gate_light: OmniLight3D
+var station_flag_mesh: MeshInstance3D
+var station_ring: MeshInstance3D
 
-func project(p: Vector2) -> Vector2:
+func terrain_height(p: Vector2) -> float:
 	var row := p.x + p.y
 	var low := floorf(row)
-	var lift := lerpf(battle.height_at(Vector2(low, 0)), battle.height_at(Vector2(low + 1.0, 0)), row - low)
-	return Vector2(640.0 + (p.x - p.y) * TILE_W, 178.0 + row * TILE_H - lift * LIFT)
+	return lerpf(battle.height_at(Vector2(low, 0.0)), battle.height_at(Vector2(low + 1.0, 0.0)), row - low)
+
+func world_position(p: Vector2) -> Vector3:
+	return Vector3((p.x - 4.0) * TILE_M, terrain_height(p) * ELEVATION_M, (p.y - 4.0) * TILE_M)
+
+func surface_position(p: Vector2) -> Vector3:
+	var position := world_position(p)
+	var bridge_x := (p.x - 4.0) * TILE_M
+	var bridge_z := (p.y - 4.0) * TILE_M
+	if absf(bridge_z) <= 0.48 and absf(bridge_x) <= 4.0:
+		var span_lift := 1.52
+		if absf(bridge_x) > 1.55:
+			span_lift *= clampf((4.0 - absf(bridge_x)) / 2.45, 0.0, 1.0)
+		position.y += span_lift
+	return position
+
+func screen_position(p: Vector2) -> Vector2:
+	if camera == null:
+		return Vector2.ZERO
+	return camera.unproject_position(world_position(p))
+
+func project(p: Vector2) -> Vector2:
+	return screen_position(p)
 
 func tile_at(point: Vector2) -> Vector2i:
-	var gate_center := project(Vector2(Battle.GATE))
-	if absf(point.x - gate_center.x) <= 56.0 and point.y >= gate_center.y - 122.0 and point.y <= gate_center.y + 38.0:
+	if camera == null:
+		return Vector2i(-1, -1)
+	var gate_distance := _structure_screen_distance(Battle.GATE, 3.0, point)
+	if gate_distance <= 68.0:
 		return Battle.GATE
-	var station_center := project(Vector2(Battle.STATION))
-	if point.x >= station_center.x - 72.0 and point.x <= station_center.x + 58.0 and point.y >= station_center.y - 118.0 and point.y <= station_center.y + 38.0:
+	var station_distance := _structure_screen_distance(Battle.STATION, 1.7, point)
+	if station_distance <= 64.0:
 		return Battle.STATION
 	var best := Vector2i(-1, -1)
-	var best_score := 99.0
+	var best_distance := _tile_pick_radius()
 	for x in Battle.SIZE:
 		for y in Battle.SIZE:
 			var tile := Vector2i(x, y)
 			if not battle.legal(tile):
 				continue
-			var center := project(Vector2(tile))
-			var score := absf(point.x - center.x) / TILE_W + absf(point.y - center.y) / TILE_H
-			if score < 1.05 and score < best_score:
+			var distance := screen_position(Vector2(tile)).distance_to(point)
+			if distance < best_distance:
 				best = tile
-				best_score = score
+				best_distance = distance
+	return best
+
+func _tile_pick_radius() -> float:
+	var a := screen_position(Vector2(4, 4))
+	var b := screen_position(Vector2(5, 4))
+	return clampf(a.distance_to(b) * 0.62, 22.0, 38.0)
+
+func _structure_screen_distance(tile: Vector2i, height: float, point: Vector2) -> float:
+	var best := INF
+	for i in 7:
+		var world := world_position(Vector2(tile)) + Vector3(0.0, height * float(i) / 6.0, 0.0)
+		best = minf(best, camera.unproject_position(world).distance_to(point))
 	return best
 
 func ally_at_point(point: Vector2) -> int:
@@ -61,16 +132,17 @@ func ally_at_point(point: Vector2) -> int:
 	var body_hit := -1
 	var body_distance := INF
 	for i in battle.allies.size():
-		if not battle.allies[i].alive():
+		var squad: Battle.Squad = battle.allies[i]
+		if not squad.alive():
 			continue
-		var center := _squad_center(battle.allies[i], i, true)
-		if Rect2(center + Vector2(-31, -49), Vector2(27, 20)).has_point(point):
+		var anchor := camera.unproject_position(surface_position(squad.pos) + Vector3(0.0, 0.92, 0.0))
+		if Rect2(anchor + Vector2(-38, -15), Vector2(22, 16)).has_point(point):
 			banner_hit = i
-		var dx := absf(point.x - center.x)
-		var dy := point.y - center.y
-		if dx <= 28.0 and dy >= -20.0 and dy <= 28.0 and center.distance_to(point) < body_distance:
+		var body := camera.unproject_position(surface_position(squad.pos) + Vector3(0.0, 0.28, 0.0))
+		var distance := body.distance_to(point)
+		if distance <= 35.0 and distance < body_distance:
 			body_hit = i
-			body_distance = center.distance_to(point)
+			body_distance = distance
 	return banner_hit if banner_hit >= 0 else body_hit
 
 func ally_at_tile(tile: Vector2i) -> int:
@@ -79,344 +151,685 @@ func ally_at_tile(tile: Vector2i) -> int:
 			return i
 	return -1
 
-func _process(_delta: float) -> void:
-	queue_redraw()
+func _init() -> void:
+	_build_camera()
 
-func _draw() -> void:
-	_draw_sky()
-	_draw_terrain()
-	_draw_paths_and_details()
-	_draw_station()
-	_draw_gate()
-	_draw_warnings()
-	_draw_units()
-	_draw_preview()
-	_draw_cursor()
+func _ready() -> void:
+	_build_environment()
+	_build_water()
+	_build_terrain()
+	_build_tracks()
+	_build_gate()
+	_build_train()
+	_build_footbridge()
+	_build_station()
+	_build_platform_props()
+	_build_vegetation()
+	_build_dynamic_markers()
 
-func _draw_sky() -> void:
-	draw_rect(Rect2(Vector2.ZERO, Vector2(1280, 720)), SKY)
-	draw_rect(Rect2(0, 176, 1280, 42), Color(0.35, 0.35, 0.57))
-	draw_rect(Rect2(0, 218, 1280, 38), Color(0.49, 0.39, 0.57))
-	draw_rect(Rect2(0, 256, 1280, 36), Color(0.62, 0.43, 0.49))
-	for cloud in [
-		[Vector2(92, 83), Vector2(178, 76), Vector2(256, 84), Vector2(173, 92)],
-		[Vector2(710, 111), Vector2(812, 104), Vector2(906, 113), Vector2(802, 121)],
-		[Vector2(884, 55), Vector2(966, 49), Vector2(1040, 57), Vector2(958, 64)],
-		[Vector2(1015, 136), Vector2(1092, 131), Vector2(1168, 139), Vector2(1088, 146)],
-	]:
-		draw_colored_polygon(cloud, Color(0.88, 0.46, 0.43, 0.72))
-		draw_polyline(cloud + [cloud[0]], Color(0.35, 0.24, 0.38, 0.45), 1.2)
-	draw_circle(Vector2(805, 65), 24.0, PAPER)
-	draw_circle(Vector2(814, 59), 23.0, SKY)
-	draw_circle(Vector2(1140, 177), 28.0, Color(0.94, 0.53, 0.31))
-	var back_ridge := [Vector2(0, 292), Vector2(0, 247), Vector2(82, 218), Vector2(155, 238), Vector2(245, 174), Vector2(352, 251), Vector2(455, 205), Vector2(548, 258), Vector2(650, 214), Vector2(760, 262), Vector2(860, 190), Vector2(958, 248), Vector2(1058, 215), Vector2(1168, 251), Vector2(1280, 225), Vector2(1280, 292)]
-	draw_colored_polygon(back_ridge, Color(0.18, 0.25, 0.44))
-	draw_polyline(back_ridge, Color(0.09, 0.13, 0.27), 1.7)
-	for facet in [
-		[Vector2(245, 174), Vector2(284, 224), Vector2(226, 238)],
-		[Vector2(860, 190), Vector2(905, 239), Vector2(836, 247)],
-		[Vector2(1058, 215), Vector2(1102, 246), Vector2(1030, 252)],
-	]:
-		draw_colored_polygon(facet, Color(0.28, 0.32, 0.50))
-	var front_ridge := [Vector2(0, 302), Vector2(0, 270), Vector2(122, 194), Vector2(255, 292), Vector2(365, 232), Vector2(514, 302), Vector2(652, 246), Vector2(795, 302), Vector2(930, 226), Vector2(1085, 302), Vector2(1212, 238), Vector2(1280, 270), Vector2(1280, 302)]
-	draw_colored_polygon(front_ridge, Color(0.12, 0.19, 0.37))
-	draw_polyline(front_ridge, INK, 1.8)
-	for facet in [
-		[Vector2(122, 194), Vector2(169, 259), Vector2(91, 269)],
-		[Vector2(930, 226), Vector2(981, 285), Vector2(895, 291)],
-		[Vector2(1212, 238), Vector2(1252, 270), Vector2(1175, 286)],
-	]:
-		draw_colored_polygon(facet, Color(0.20, 0.27, 0.44))
-	draw_rect(Rect2(0, 292, 1280, 428), Color(0.15, 0.25, 0.45))
-	for i in 5:
-		var y := 330.0 + i * 48.0
-		draw_rect(Rect2(0, y, 1280, 26), Color(0.10 + i * 0.012, 0.24 + i * 0.015, 0.43 + i * 0.01))
-	for i in 5:
-		var width := 34.0 + i * 21.0
-		draw_line(Vector2(1140 - width, 318 + i * 27), Vector2(1140 + width, 318 + i * 27), Color(0.95, 0.50, 0.31, 0.24), 3.0)
+func _material(color: Color, emission := 0.0) -> StandardMaterial3D:
+	var key := "%s|%.3f|%s" % [color.to_html(), color.a, str(emission)]
+	if materials.has(key):
+		return materials[key]
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.9
+	material.metallic = 0.0
+	if color.a < 0.99:
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if emission > 0.0:
+		material.emission_enabled = true
+		material.emission = color
+		material.emission_energy_multiplier = emission
+	materials[key] = material
+	return material
 
-func _tile_points(tile: Vector2i) -> Array[Vector2]:
-	var c := project(Vector2(tile))
-	return [c + Vector2(0, -TILE_H), c + Vector2(TILE_W, 0), c + Vector2(0, TILE_H), c + Vector2(-TILE_W, 0)]
+func _box(parent: Node3D, pos: Vector3, size: Vector3, color: Color, rotation := Vector3.ZERO, emission := 0.0) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = pos
+	node.rotation = rotation
+	node.material_override = _material(color, emission)
+	parent.add_child(node)
+	return node
 
-func _draw_terrain() -> void:
-	for sum in range(0, Battle.SIZE * 2 - 1):
-		for x in Battle.SIZE:
-			var y := sum - x
-			if y < 0 or y >= Battle.SIZE:
-				continue
+func _cylinder(parent: Node3D, pos: Vector3, radius: float, height: float, color: Color, rotation := Vector3.ZERO, segments := 16, emission := 0.0) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = segments
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = pos
+	node.rotation = rotation
+	node.material_override = _material(color, emission)
+	parent.add_child(node)
+	return node
+
+func _cone(parent: Node3D, pos: Vector3, radius: float, height: float, color: Color, rotation := Vector3.ZERO) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.0
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 8
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = pos
+	node.rotation = rotation
+	node.material_override = _material(color)
+	parent.add_child(node)
+	return node
+
+func _sphere(parent: Node3D, pos: Vector3, radius: float, color: Color, scale := Vector3.ONE, emission := 0.0) -> MeshInstance3D:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = 14
+	mesh.rings = 8
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = pos
+	node.scale = scale
+	node.material_override = _material(color, emission)
+	parent.add_child(node)
+	return node
+
+func _beam_between(parent: Node3D, a: Vector3, b: Vector3, width: float, height: float, color: Color, emission := 0.0) -> MeshInstance3D:
+	var length := a.distance_to(b)
+	var node := _box(parent, (a + b) * 0.5, Vector3(width, height, length), color, Vector3.ZERO, emission)
+	if length > 0.001:
+		node.look_at(b, Vector3.UP)
+	return node
+
+func _tinted(color: Color, tile: Vector2i, amount: float) -> Color:
+	var n := fposmod(sin(float(tile.x) * 12.9898 + float(tile.y) * 78.233) * 43758.5453, 1.0)
+	if n < 0.5:
+		return color.darkened((0.5 - n) * amount)
+	return color.lightened((n - 0.5) * amount)
+
+func _build_camera() -> void:
+	camera = Camera3D.new()
+	camera.name = "BattleCamera"
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 18.0
+	camera.v_offset = 0.8
+	camera.near = 0.1
+	camera.far = 90.0
+	camera.current = true
+	add_child(camera)
+	camera.look_at_from_position(Vector3(24.0, 17.0, 16.0), Vector3(0.0, 0.65, 0.0), Vector3.UP)
+
+func _build_environment() -> void:
+	var world := WorldEnvironment.new()
+	var environment := Environment.new()
+	var sky_material := ProceduralSkyMaterial.new()
+	sky_material.sky_top_color = Color(0.22, 0.28, 0.52)
+	sky_material.sky_horizon_color = Color(0.95, 0.55, 0.39)
+	sky_material.sky_curve = 0.16
+	sky_material.sky_energy_multiplier = 0.9
+	sky_material.ground_horizon_color = Color(0.34, 0.28, 0.34)
+	sky_material.ground_bottom_color = Color(0.05, 0.12, 0.18)
+	sky_material.ground_curve = 0.18
+	sky_material.ground_energy_multiplier = 0.45
+	sky_material.use_debanding = true
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+	environment.background_mode = Environment.BG_SKY
+	environment.sky = sky
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	environment.ambient_light_energy = 1.05
+	environment.ambient_light_sky_contribution = 0.95
+	environment.tonemap_mode = Environment.TONE_MAPPER_AGX
+	environment.tonemap_exposure = 1.12
+	environment.glow_enabled = true
+	environment.glow_intensity = 0.10
+	environment.glow_strength = 0.32
+	world.environment = environment
+	add_child(world)
+	var sun := DirectionalLight3D.new()
+	sun.name = "SunsetSun"
+	sun.light_color = Color(1.0, 0.67, 0.43)
+	sun.light_energy = 2.15
+	sun.shadow_enabled = true
+	sun.shadow_opacity = 0.62
+	sun.directional_shadow_max_distance = 75.0
+	sun.directional_shadow_pancake_size = 28.0
+	sun.shadow_bias = 0.035
+	sun.rotation_degrees = Vector3(-49.0, -34.0, 0.0)
+	add_child(sun)
+	var fill := DirectionalLight3D.new()
+	fill.name = "SkyFill"
+	fill.light_color = Color(0.48, 0.62, 0.76)
+	fill.light_energy = 0.42
+	fill.shadow_enabled = false
+	fill.rotation_degrees = Vector3(-28.0, 132.0, 0.0)
+	add_child(fill)
+
+func _build_water() -> void:
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(90.0, 90.0)
+	var water := MeshInstance3D.new()
+	water.name = "Water"
+	water.mesh = mesh
+	water.position = Vector3(0.0, WATER_Y, 0.0)
+	water.material_override = _material(WATER)
+	add_child(water)
+	_build_shore_foam()
+
+func _terrain_present(tile: Vector2i) -> bool:
+	return battle.legal(tile) or tile in battle.rocks
+
+func _build_shore_foam() -> void:
+	for x in Battle.SIZE:
+		for y in Battle.SIZE:
 			var tile := Vector2i(x, y)
-			if not battle.legal(tile):
-				if tile in battle.rocks:
-					_draw_tile(tile)
+			if not _terrain_present(tile):
 				continue
-			_draw_tile(tile)
+			for edge_value in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var edge: Vector2i = edge_value
+				if _terrain_present(tile + edge):
+					continue
+				var center := world_position(Vector2(tile))
+				var jitter := (fposmod(float(tile.x * 11 + tile.y * 17 + edge.x * 5 + edge.y * 7), 7.0) - 3.0) * 0.12
+				var length := 0.52 + fposmod(float(tile.x * 5 + tile.y * 3), 5.0) * 0.08
+				if edge.x != 0:
+					_box(self, Vector3(center.x + float(edge.x) * 1.10, WATER_Y + 0.025, center.z + jitter), Vector3(0.11, 0.016, length), Color(0.72, 0.88, 0.84, 0.38))
+				else:
+					_box(self, Vector3(center.x + jitter, WATER_Y + 0.025, center.z + float(edge.y) * 1.10), Vector3(length, 0.016, 0.11), Color(0.72, 0.88, 0.84, 0.38))
 
-func _draw_tile(tile: Vector2i) -> void:
-	var points := _tile_points(tile)
-	var h := battle.height_at(Vector2(tile))
-	var fill := GRASS_LOW
+func _build_terrain() -> void:
+	var terrain := Node3D.new()
+	terrain.name = "Terrain"
+	add_child(terrain)
+	for x in Battle.SIZE:
+		for y in Battle.SIZE:
+			var tile := Vector2i(x, y)
+			if not battle.legal(tile) and not tile in battle.rocks:
+				continue
+			var top := battle.height_at(Vector2(tile)) * ELEVATION_M
+			var center_x := (float(x) - 4.0) * TILE_M
+			var center_z := (float(y) - 4.0) * TILE_M
+			var underside := top - 0.20
+			var column_height := underside - CLIFF_BOTTOM
+			var cliff_color := _tinted(CLIFF if (x + y) % 2 == 0 else CLIFF_DARK.lightened(0.08), tile, 0.32)
+			_box(terrain, Vector3(center_x, CLIFF_BOTTOM + column_height * 0.5, center_z), Vector3(TILE_M, column_height, TILE_M), cliff_color)
+			var top_color := _tile_top_color(tile)
+			_box(terrain, Vector3(center_x, top - 0.10, center_z), Vector3(TILE_M, 0.20, TILE_M), top_color)
+
+func _tile_top_color(tile: Vector2i) -> Color:
+	var base := GRASS_LOW
 	if tile in battle.rocks:
-		fill = Color(0.18, 0.24, 0.32)
-	elif h >= 2.0:
-		fill = GRASS_HIGH
-	elif h >= 1.0:
-		fill = GRASS_MID
-	var east_tile := tile + Vector2i(1, 0)
-	var south_tile := tile + Vector2i(0, 1)
-	var east_h := battle.height_at(Vector2(east_tile)) if battle.legal(east_tile) else 0.0
-	var south_h := battle.height_at(Vector2(south_tile)) if battle.legal(south_tile) else 0.0
-	var east_drop := (h - east_h) * LIFT
-	var south_drop := (h - south_h) * LIFT
-	if not battle.legal(east_tile):
-		east_drop = h * LIFT + 12.0
-	if not battle.legal(south_tile):
-		south_drop = h * LIFT + 12.0
-	if east_drop > 0.0:
-		draw_colored_polygon([points[1], points[2], points[2] + Vector2(0, east_drop), points[1] + Vector2(0, east_drop)], Color(0.15, 0.25, 0.33))
-		draw_polyline([points[1], points[2], points[2] + Vector2(0, east_drop), points[1] + Vector2(0, east_drop)], INK, 1.0)
-	if south_drop > 0.0:
-		draw_colored_polygon([points[2], points[3], points[3] + Vector2(0, south_drop), points[2] + Vector2(0, south_drop)], Color(0.20, 0.31, 0.38))
-		draw_polyline([points[2], points[3], points[3] + Vector2(0, south_drop), points[2] + Vector2(0, south_drop)], INK, 1.0)
-	draw_colored_polygon(points, fill)
-	draw_polyline(points + [points[0]], INK, 1.25)
-	if tile in battle.rocks:
-		_draw_rock(project(Vector2(tile)))
-
-func _draw_rock(c: Vector2) -> void:
-	var shadow := [c + Vector2(-38, 7), c + Vector2(-8, 25), c + Vector2(36, 8), c + Vector2(18, -4)]
-	draw_colored_polygon(shadow, Color(0.06, 0.12, 0.18, 0.35))
-	var body := [c + Vector2(-35, 2), c + Vector2(-18, -28), c + Vector2(12, -34), c + Vector2(36, -8), c + Vector2(21, 17), c + Vector2(-16, 20)]
-	draw_colored_polygon(body, SLATE)
-	draw_colored_polygon([body[1], body[2], body[3], c + Vector2(3, -4)], SLATE_LIGHT)
-	draw_polyline(body + [body[0]], INK, 2.0)
-
-func _draw_paths_and_details() -> void:
-	for tile in PAVERS:
-		if not battle.legal(tile):
-			continue
-		var c := project(Vector2(tile))
-		var paver := [c + Vector2(0, -14), c + Vector2(34, 0), c + Vector2(0, 14), c + Vector2(-34, 0)]
-		draw_colored_polygon(paver, Color(0.43, 0.47, 0.53, 0.72))
-		draw_polyline(paver + [paver[0]], Color(0.12, 0.16, 0.25, 0.65), 1.0)
-	for p in FLOWERS:
-		_draw_flower(project(p))
-	for p in TUFTS:
-		_draw_grass_tuft(project(p))
-	for p in PINES:
-		_draw_pine(project(p))
-	_draw_railings()
-
-func _draw_grass_tuft(c: Vector2) -> void:
-	for blade in [Vector2(-5, 2), Vector2(-2, 0), Vector2(2, 1), Vector2(5, 2)]:
-		draw_line(c + blade, c + blade + Vector2(blade.x * 0.25, -9.0 - absf(blade.x)), Color(0.08, 0.35, 0.32), 2.0)
-
-func _draw_flower(c: Vector2) -> void:
-	draw_line(c, c + Vector2(0, -7), TEAL_DARK, 1.0)
-	for a in 5:
-		var petal := c + Vector2(cos(a * TAU / 5.0) * 3.0, sin(a * TAU / 5.0) * 3.0 - 8.0)
-		draw_circle(petal, 2.0, PAPER)
-	draw_circle(c + Vector2(0, -8), 1.6, Color(0.96, 0.68, 0.25))
-
-func _draw_pine(c: Vector2) -> void:
-	draw_line(c + Vector2(0, 6), c + Vector2(0, -18), INK, 4.0)
-	for i in 3:
-		var yy := -8.0 - i * 13.0
-		var width := 24.0 - i * 5.0
-		var tri := [c + Vector2(-width, yy + 11), c + Vector2(0, yy - 10), c + Vector2(width, yy + 11)]
-		draw_colored_polygon(tri, Color(0.07, 0.28, 0.29))
-		draw_polyline(tri + [tri[0]], INK, 1.5)
-
-func _draw_railings() -> void:
-	for tile in [Vector2i(0, 3), Vector2i(0, 4), Vector2i(1, 5), Vector2i(6, 2), Vector2i(7, 3)]:
-		if not battle.legal(tile):
-			continue
-		var c := project(Vector2(tile))
-		for n in 3:
-			var x := -30.0 + n * 28.0
-			draw_line(c + Vector2(x, -3), c + Vector2(x, -28), INK, 3.0)
-		draw_line(c + Vector2(-35, -24), c + Vector2(38, -24), Color(0.32, 0.22, 0.16), 4.0)
-
-func _draw_station() -> void:
-	var c := project(Vector2(Battle.STATION))
-	draw_ellipse(c + Vector2(18, 27), 86.0, 23.0, Color(0.04, 0.09, 0.14, 0.34))
-	var wall := [c + Vector2(-54, -12), c + Vector2(35, -12), c + Vector2(45, 31), c + Vector2(-45, 34)]
-	draw_colored_polygon(wall, CREAM)
-	var side := [c + Vector2(35, -12), c + Vector2(51, -2), c + Vector2(45, 31), c + Vector2(35, 29)]
-	draw_colored_polygon(side, Color(0.55, 0.55, 0.49))
-	draw_polyline(wall + [wall[0]], INK, 2.2)
-	draw_polyline(side + [side[0]], INK, 1.7)
-	var roof := [c + Vector2(-69, -12), c + Vector2(-12, -67), c + Vector2(49, -18), c + Vector2(37, -4)]
-	draw_colored_polygon(roof, Color(0.08, 0.43, 0.43))
-	var roof_side := [c + Vector2(49, -18), c + Vector2(62, -8), c + Vector2(45, 4), c + Vector2(37, -4)]
-	draw_colored_polygon(roof_side, Color(0.05, 0.28, 0.30))
-	draw_polyline(roof + [roof[0]], INK, 2.4)
-	draw_polyline(roof_side + [roof_side[0]], INK, 1.8)
-	for seam in [-39, -8, 20]:
-		draw_line(c + Vector2(seam, -20), c + Vector2(seam + 26, -45), Color(0.05, 0.29, 0.31), 1.3)
-	for x in [-43, 29]:
-		draw_line(c + Vector2(x, -11), c + Vector2(x + 4, 32), Color(0.35, 0.25, 0.18), 3.0)
-	for x in [-34, 13]:
-		draw_rect(Rect2(c + Vector2(x, 0), Vector2(15, 19)), Color(0.96, 0.57, 0.22))
-		draw_rect(Rect2(c + Vector2(x, 0), Vector2(15, 19)), INK, false, 1.4)
-	draw_rect(Rect2(c + Vector2(-9, 3), Vector2(16, 29)), Color(0.24, 0.20, 0.20))
-	draw_rect(Rect2(c + Vector2(-9, 3), Vector2(16, 29)), INK, false, 1.4)
-	draw_line(c + Vector2(-11, -67), c + Vector2(-11, -103), INK, 3.0)
-	var pennant_color := Color(0.72, 0.18, 0.22) if battle.capture < Battle.CAPTURE else Color(0.10, 0.48, 0.48)
-	draw_colored_polygon([c + Vector2(-11, -102), c + Vector2(30, -93), c + Vector2(-11, -83)], pennant_color)
-	draw_polyline([c + Vector2(-11, -102), c + Vector2(30, -93), c + Vector2(-11, -83), c + Vector2(-11, -102)], INK, 1.2)
-	draw_arc(c + Vector2(42, 18), 17.0, 0, TAU, 32, Color(0.95, 0.67, 0.18), 3.0)
-	draw_circle(c + Vector2(42, 18), 4.0, Color(0.95, 0.67, 0.18))
-
-func _draw_gate() -> void:
-	var c := project(Vector2(Battle.GATE))
-	draw_ellipse(c + Vector2(8, 26), 88.0, 23.0, Color(0.04, 0.09, 0.14, 0.34))
-	for i in 4:
-		var step := Rect2(c + Vector2(-58 - i * 8, 18 + i * 8), Vector2(116 + i * 16, 8))
-		draw_rect(step, Color(0.45, 0.48, 0.54))
-		draw_rect(step, INK, false, 1.2)
-	var left := Rect2(c + Vector2(-58, -82), Vector2(25, 104))
-	var right := Rect2(c + Vector2(33, -82), Vector2(25, 104))
-	var top := [c + Vector2(-58, -82), c + Vector2(-38, -116), c + Vector2(38, -116), c + Vector2(58, -82), c + Vector2(33, -82), c + Vector2(22, -94), c + Vector2(-22, -94), c + Vector2(-33, -82)]
-	draw_rect(left, CREAM)
-	draw_rect(right, CREAM)
-	draw_colored_polygon(top, CREAM)
-	draw_rect(left, INK, false, 2.0)
-	draw_rect(right, INK, false, 2.0)
-	draw_polyline(top + [top[0]], INK, 2.0)
-	draw_circle(c + Vector2(0, -105), 8.0, PAPER)
-	draw_circle(c + Vector2(0, -105), 8.0, INK, false, 1.5)
-	if battle.crossing_open:
-		var inner := Rect2(c + Vector2(-31, -91), Vector2(62, 112))
-		draw_rect(inner, VIOLET)
-		for i in 3:
-			var wave := PackedVector2Array()
-			for n in 12:
-				var yy := -88.0 + n * 9.0
-				wave.append(c + Vector2(-15.0 + i * 15.0 + sin(yy * 0.09 + i + Time.get_ticks_msec() * 0.003) * 5.0, yy))
-			draw_polyline(wave, Color(0.86, 0.67, 1.0, 0.55), 3.0)
+		base = GRAVEL
+	elif PAVED_TILES.has(tile):
+		base = PAVING if (tile.x + tile.y) % 2 == 0 else PAVING_LIGHT
 	else:
-		draw_rect(Rect2(c + Vector2(-31, -91), Vector2(62, 112)), Color(0.18, 0.20, 0.28))
-		draw_line(c + Vector2(-31, -91), c + Vector2(31, 21), INK, 2.0)
-		draw_line(c + Vector2(31, -91), c + Vector2(-31, 21), INK, 2.0)
+		var height := battle.height_at(Vector2(tile))
+		if height >= 2.0:
+			base = GRASS_HIGH
+		elif height >= 1.0:
+			base = GRASS_MID
+	return _tinted(base, tile, 0.16)
 
-func _draw_warnings() -> void:
-	for warning in battle.warnings:
-		var c := project(warning.pos)
-		var pulse := 10.0 + sin(Time.get_ticks_msec() * 0.012) * 4.0
-		draw_arc(c, pulse + 15.0, 0, TAU, 32, Color(1.0, 0.35, 0.22), 4.0)
-		draw_line(c + Vector2(0, -32), c + Vector2(0, -66), Color(1.0, 0.35, 0.22), 4.0)
-		draw_colored_polygon([c + Vector2(0, -80), c + Vector2(24, -61), c + Vector2(0, -48)], Color(0.86, 0.18, 0.20))
+func _track_points() -> Array[Vector3]:
+	var logical := [Vector2(7.20, 7.20), Vector2(6.65, 6.65), Vector2(5.75, 6.72), Vector2(4.75, 6.78), Vector2(4.0, 6.45), Vector2(4.0, 1.65)]
+	var terraces := [0.0, 0.16, 0.38, 0.68, 1.0, 1.0]
+	var points: Array[Vector3] = []
+	for i in logical.size():
+		var p: Vector2 = logical[i]
+		var terrace: float = terraces[i]
+		var point := Vector3((p.x - 4.0) * TILE_M, terrace * ELEVATION_M + 0.18, (p.y - 4.0) * TILE_M)
+		points.append(point)
+	return points
 
-func _draw_route(last: Vector2, route: Array[Vector2i], color: Color) -> void:
-	for tile in route:
-		var next := Vector2(tile)
-		var distance := last.distance_to(next)
-		var steps := maxi(2, int(distance * 5.0))
-		for n in steps:
-			var p := last.lerp(next, float(n) / float(steps - 1))
-			draw_circle(project(p), 4.0, INK)
-			draw_circle(project(p), 2.6, color)
-		last = next
+func _build_tracks() -> void:
+	var tracks := Node3D.new()
+	tracks.name = "Tracks"
+	add_child(tracks)
+	var points := _track_points()
+	for i in range(points.size() - 1):
+		_track_segment(tracks, points[i], points[i + 1])
+	var end := points[points.size() - 1]
+	var direction := (points[points.size() - 1] - points[points.size() - 2]).normalized()
+	var side := Vector3(-direction.z, 0.0, direction.x).normalized()
+	_beam_between(tracks, end - side * 0.68, end + side * 0.68, 0.16, 0.16, STEEL)
+	_beam_between(tracks, end - side * 0.48, end - side * 0.48 + direction * 0.62 + Vector3(0.0, 0.48, 0.0), 0.13, 0.13, STEEL)
+	_beam_between(tracks, end + side * 0.48, end + side * 0.48 + direction * 0.62 + Vector3(0.0, 0.48, 0.0), 0.13, 0.13, STEEL)
+	_box(tracks, end + Vector3(0.0, 0.18, 0.0), Vector3(1.05, 0.14, 0.16), STEEL)
+	_box(tracks, end + Vector3(0.0, 0.27, 0.0), Vector3(0.72, 0.055, 0.17), RED)
 
-func _draw_destination_marker(index: int, tile: Vector2i, color: Color) -> void:
-	var c := project(Vector2(tile)) + Vector2((index - 1) * 16.0, -20.0)
-	var rect := Rect2(c - Vector2(10, 9), Vector2(20, 18))
-	draw_rect(rect, color)
-	draw_rect(rect, INK, false, 1.5)
-	draw_string(ThemeDB.fallback_font, rect.position + Vector2(6, 14), str(index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, PAPER)
+func _track_segment(parent: Node3D, a: Vector3, b: Vector3) -> void:
+	var direction := (b - a).normalized()
+	var flat := Vector3(direction.x, 0.0, direction.z).normalized()
+	var side := Vector3(-flat.z, 0.0, flat.x)
+	var rise := absf(b.y - a.y)
+	var bed_height := minf(0.22, 0.055 + rise * 0.12)
+	var bed_width := 1.38 + rise * 0.10
+	_beam_between(parent, a - Vector3(0.0, 0.08 + bed_height * 0.35, 0.0), b - Vector3(0.0, 0.08 + bed_height * 0.35, 0.0), bed_width, bed_height, GRAVEL)
+	_beam_between(parent, a + side * 0.39, b + side * 0.39, 0.09, 0.09, STEEL)
+	_beam_between(parent, a - side * 0.39, b - side * 0.39, 0.09, 0.09, STEEL)
+	var length := a.distance_to(b)
+	var count := maxi(1, int(length / 0.56))
+	for i in range(count + 1):
+		var center := a.lerp(b, float(i) / float(count)) - Vector3(0.0, 0.055, 0.0)
+		_beam_between(parent, center - side * 0.58, center + side * 0.58, 0.17, 0.065, WOOD)
 
-func _draw_preview() -> void:
-	if battle.planning or selected >= 0:
-		for i in battle.allies.size():
-			var planned := battle.allies[i]
-			if planned.alive() and not planned.route.is_empty():
-				var data: Dictionary = Battle.STATS[planned.role]
-				_draw_route(planned.pos, planned.route, data.color.lightened(0.35))
-				_draw_destination_marker(i, planned.route.back(), data.color)
-	var target := hover_tile
-	if cursor_visible:
-		target = cursor
-	if selected < 0 or selected >= battle.allies.size() or not battle.allies[selected].alive() or not battle.legal(target):
-		return
-	var points := _tile_points(target)
-	draw_polyline(points + [points[0]], Color(1.0, 0.78, 0.24), 3.0)
-	var squad := battle.allies[selected]
-	var route := battle.find_route(squad.pos, target)
-	_draw_route(squad.pos, route, PAPER)
+func _build_gate() -> void:
+	var root := Node3D.new()
+	root.name = "VioletCrossing"
+	root.position = world_position(Vector2(Battle.GATE)) + Vector3(0.0, 0.03, 0.0)
+	root.rotation.y = -PI * 0.25
+	add_child(root)
+	_box(root, Vector3(0.0, 0.09, 0.0), Vector3(2.4, 0.18, 3.9), LIMESTONE.darkened(0.10))
+	_box(root, Vector3(-0.18, 0.27, 0.0), Vector3(1.9, 0.18, 3.45), LIMESTONE)
+	for side in [-1.0, 1.0]:
+		_box(root, Vector3(0.0, 1.55, side * 1.22), Vector3(1.05, 2.95, 0.66), LIMESTONE)
+		_box(root, Vector3(-0.08, 1.55, side * 1.22), Vector3(0.72, 2.55, 0.43), LIMESTONE_LIGHT)
+		_box(root, Vector3(0.0, 3.08, side * 1.22), Vector3(1.20, 0.24, 0.80), LIMESTONE.darkened(0.04))
+	_box(root, Vector3(0.0, 3.18, 0.0), Vector3(1.24, 0.74, 3.10), LIMESTONE)
+	_box(root, Vector3(-0.08, 3.64, 0.0), Vector3(1.02, 0.22, 3.30), LIMESTONE_LIGHT)
+	_box(root, Vector3(-0.12, 2.98, 0.0), Vector3(0.16, 0.26, 0.72), TEAL_DARK)
+	for side_value in [-1.0, 1.0]:
+		var side: float = side_value
+		_box(root, Vector3(0.55, 1.02, side * 1.22), Vector3(0.045, 0.08, 0.42), LIMESTONE_LIGHT)
+		_box(root, Vector3(0.55, 1.82, side * 1.22), Vector3(0.045, 0.08, 0.42), LIMESTONE_LIGHT)
+		_box(root, Vector3(0.55, 2.34, side * 1.22), Vector3(0.045, 0.26, 0.08), TEAL_DARK)
+	_cylinder(root, Vector3(0.64, 3.20, 0.0), 0.17, 0.045, TEAL, Vector3(0.0, 0.0, PI * 0.5), 20)
+	_cylinder(root, Vector3(0.67, 3.20, 0.0), 0.08, 0.035, VIOLET_GLOW, Vector3(0.0, 0.0, PI * 0.5), 16, 0.65)
+	_box(root, Vector3(-0.76, 0.055, 0.0), Vector3(1.55, 0.018, 1.72), Color(0.62, 0.28, 0.95, 0.28), Vector3.ZERO, 0.35)
+	gate_open_material = StandardMaterial3D.new()
+	gate_open_material.albedo_color = VIOLET
+	gate_open_material.roughness = 0.35
+	gate_open_material.emission_enabled = true
+	gate_open_material.emission = VIOLET_GLOW
+	gate_open_material.emission_energy_multiplier = 1.45
+	gate_closed_material = StandardMaterial3D.new()
+	gate_closed_material.albedo_color = Color(0.12, 0.12, 0.18)
+	gate_closed_material.roughness = 0.95
+	var threshold_mesh := BoxMesh.new()
+	threshold_mesh.size = Vector3(0.10, 2.50, 1.76)
+	gate_threshold = MeshInstance3D.new()
+	gate_threshold.mesh = threshold_mesh
+	gate_threshold.position = Vector3(-0.46, 1.43, 0.0)
+	gate_threshold.material_override = gate_open_material
+	root.add_child(gate_threshold)
+	gate_light = OmniLight3D.new()
+	gate_light.light_color = VIOLET_GLOW
+	gate_light.light_energy = 1.25
+	gate_light.omni_range = 5.5
+	gate_light.position = Vector3(-0.45, 1.3, 0.0)
+	root.add_child(gate_light)
 
-func _draw_units() -> void:
-	var units: Array = []
+func _build_train() -> void:
+	var train := Node3D.new()
+	train.name = "AbandonedTrain"
+	add_child(train)
+	for logical_y in [2, 3, 4, 5, 6]:
+		var base := world_position(Vector2(4, logical_y))
+		var car := Node3D.new()
+		car.position = base
+		train.add_child(car)
+		_box(car, Vector3(0.0, 0.30, -0.55), Vector3(0.98, 0.20, 0.42), STEEL)
+		_box(car, Vector3(0.0, 0.30, 0.55), Vector3(0.98, 0.20, 0.42), STEEL)
+		for side in [-1.0, 1.0]:
+			for axle in [-0.55, 0.55]:
+				_cylinder(car, Vector3(side * 0.49, 0.22, axle), 0.12, 0.08, STEEL, Vector3(0.0, 0.0, PI * 0.5), 12)
+		_box(car, Vector3(0.0, 0.77, 0.0), Vector3(1.20, 0.82, 1.98), MUSTARD)
+		_box(car, Vector3(0.0, 1.23, 0.0), Vector3(1.08, 0.18, 1.92), MUSTARD.lightened(0.12))
+		_box(car, Vector3(0.0, 1.34, 0.0), Vector3(0.82, 0.08, 1.78), MUSTARD.lightened(0.20))
+		for side in [-1.0, 1.0]:
+			_box(car, Vector3(side * 0.612, 0.89, 0.0), Vector3(0.025, 0.25, 1.56), WINDOW)
+			_box(car, Vector3(side * 0.614, 0.58, 0.0), Vector3(0.025, 0.11, 1.76), CREAM_STRIPE)
+			for end in [-0.86, 0.86]:
+				_box(car, Vector3(side * 0.616, 0.72, end), Vector3(0.025, 0.48, 0.16), CREAM_STRIPE.darkened(0.12))
+		_box(car, Vector3(0.0, 0.68, -0.98), Vector3(0.68, 0.28, 0.08), WINDOW)
+		_box(car, Vector3(0.0, 0.68, 0.98), Vector3(0.68, 0.28, 0.08), WINDOW)
+
+func _build_footbridge() -> void:
+	var bridge := Node3D.new()
+	bridge.name = "Footbridge"
+	add_child(bridge)
+	var ground := world_position(Vector2(4, 4)).y
+	var deck_y := ground + 1.52
+	_box(bridge, Vector3(0.0, deck_y, 0.0), Vector3(3.25, 0.14, 0.86), LIMESTONE.darkened(0.06))
+	for side_value in [-1.0, 1.0]:
+		var side: float = side_value
+		for i in 7:
+			var x := side * (1.58 + float(i) * 0.40)
+			var y := deck_y - 0.08 - float(i) * 0.22
+			_box(bridge, Vector3(x, y, 0.0), Vector3(0.43, 0.12, 0.86), LIMESTONE)
+		var outer_x := side * 4.0
+		var inner_x := side * 1.42
+		for z_value in [-0.48, 0.48]:
+			var z: float = z_value
+			_beam_between(bridge, Vector3(outer_x, ground + 0.55, z), Vector3(inner_x, deck_y + 0.48, z), 0.045, 0.045, STEEL)
+			for step in 4:
+				var t := float(step) / 3.0
+				var x := lerpf(outer_x, inner_x, t)
+				var y := lerpf(ground + 0.18, deck_y + 0.34, t)
+				_cylinder(bridge, Vector3(x, y, z), 0.025, 0.46, STEEL, Vector3.ZERO, 8)
+	for z_value in [-0.48, 0.48]:
+		var z: float = z_value
+		_beam_between(bridge, Vector3(-1.42, deck_y + 0.48, z), Vector3(1.42, deck_y + 0.48, z), 0.045, 0.045, STEEL)
+
+func _build_station() -> void:
+	var root := Node3D.new()
+	root.name = "StationCheckpoint"
+	root.position = world_position(Vector2(Battle.STATION)) + Vector3(0.0, 0.04, 0.0)
+	root.rotation.y = -PI * 0.25
+	add_child(root)
+	_box(root, Vector3(-0.22, 0.42, 0.0), Vector3(1.28, 0.78, 0.98), LIMESTONE_LIGHT)
+	_box(root, Vector3(0.58, 0.34, 0.52), Vector3(0.72, 0.62, 0.72), LIMESTONE)
+	_box(root, Vector3(-0.56, 0.91, 0.0), Vector3(0.82, 0.13, 1.16), TEAL, Vector3(0.0, 0.0, 0.30))
+	_box(root, Vector3(-0.02, 0.91, 0.0), Vector3(0.82, 0.13, 1.16), TEAL_DARK, Vector3(0.0, 0.0, -0.30))
+	_box(root, Vector3(0.44, 0.72, 0.52), Vector3(0.52, 0.11, 0.88), TEAL, Vector3(0.0, 0.0, 0.24))
+	_box(root, Vector3(0.73, 0.72, 0.52), Vector3(0.52, 0.11, 0.88), TEAL_DARK, Vector3(0.0, 0.0, -0.24))
+	_box(root, Vector3(-0.48, 0.43, -0.51), Vector3(0.28, 0.30, 0.035), WINDOW)
+	_box(root, Vector3(0.12, 0.43, -0.51), Vector3(0.24, 0.30, 0.035), WINDOW)
+	_box(root, Vector3(-0.18, 0.30, 0.51), Vector3(0.28, 0.52, 0.035), WOOD)
+	_cylinder(root, Vector3(-0.72, 1.28, -0.25), 0.022, 1.05, STEEL, Vector3.ZERO, 8)
+	_sphere(root, Vector3(-0.72, 1.84, -0.25), 0.055, RED, Vector3.ONE, 0.7)
+	_cylinder(root, Vector3(0.88, 0.70, -0.34), 0.018, 1.05, STEEL, Vector3.ZERO, 8)
+	station_flag_mesh = _box(root, Vector3(1.02, 1.10, -0.34), Vector3(0.30, 0.17, 0.025), RED)
+	_cylinder(root, Vector3(-0.95, 0.57, 0.48), 0.016, 0.82, STEEL, Vector3.ZERO, 8)
+	_box(root, Vector3(-0.82, 0.89, 0.48), Vector3(0.25, 0.13, 0.022), CREAM_STRIPE)
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.66
+	torus.outer_radius = 0.78
+	torus.rings = 10
+	torus.ring_segments = 36
+	station_ring = MeshInstance3D.new()
+	station_ring.mesh = torus
+	station_ring.position = Vector3(0.0, 0.05, 0.0)
+	station_ring.material_override = _material(AMBER, 0.35)
+	root.add_child(station_ring)
+
+func _build_platform_props() -> void:
+	_shelter(Vector2(3.15, 3.25), 0.0)
+	_shelter(Vector2(4.95, 5.35), 0.0)
+	_bench(Vector2(3.25, 5.25), PI * 0.5)
+	_bench(Vector2(4.75, 2.75), PI * 0.5)
+	_bench(Vector2(6.25, 6.25), -PI * 0.25)
+	_lamp(Vector2(3.15, 2.15))
+	_lamp(Vector2(5.15, 5.95))
+	_lamp(Vector2(6.35, 5.35))
+	_clock(Vector2(3.30, 4.50))
+	_sign(Vector2(3.1, 4.35), "PLATFORM")
+	_sign(Vector2(5.1, 3.15), "SIDING")
+
+func _shelter(logical: Vector2, angle: float) -> void:
+	var root := Node3D.new()
+	root.position = world_position(logical)
+	root.rotation.y = angle
+	add_child(root)
+	for x in [-0.62, 0.62]:
+		for z in [-0.62, 0.62]:
+			_cylinder(root, Vector3(x, 0.48, z), 0.028, 0.96, STEEL, Vector3.ZERO, 8)
+	for i in 5:
+		var x := -0.56 + float(i) * 0.28
+		var arch := 0.94 + (1.0 - absf(float(i) - 2.0) / 2.0) * 0.28
+		var tilt := (float(i) - 2.0) * -0.28
+		_box(root, Vector3(x, arch, 0.0), Vector3(0.30, 0.06, 1.55), LIMESTONE_LIGHT, Vector3(0.0, 0.0, tilt))
+	_box(root, Vector3(0.0, 1.02, 0.0), Vector3(1.08, 0.035, 1.48), TEAL_DARK)
+	_box(root, Vector3(0.0, 0.38, 0.0), Vector3(1.05, 0.08, 0.34), WOOD)
+	_box(root, Vector3(0.0, 0.58, 0.16), Vector3(1.05, 0.30, 0.06), WOOD)
+
+func _bench(logical: Vector2, angle: float) -> void:
+	var root := Node3D.new()
+	root.position = world_position(logical)
+	root.rotation.y = angle
+	add_child(root)
+	_box(root, Vector3(0.0, 0.23, 0.0), Vector3(0.86, 0.075, 0.25), WOOD)
+	_box(root, Vector3(0.0, 0.40, 0.12), Vector3(0.86, 0.25, 0.055), WOOD)
+	for x in [-0.31, 0.31]:
+		_box(root, Vector3(x, 0.11, 0.0), Vector3(0.055, 0.22, 0.18), STEEL)
+
+func _lamp(logical: Vector2) -> void:
+	var root := Node3D.new()
+	root.position = world_position(logical)
+	add_child(root)
+	_cylinder(root, Vector3(0.0, 0.58, 0.0), 0.025, 1.16, STEEL, Vector3.ZERO, 10)
+	_sphere(root, Vector3(0.0, 1.20, 0.0), 0.09, Color(1.0, 0.72, 0.35), Vector3(1.0, 1.15, 1.0), 0.9)
+	_cylinder(root, Vector3(0.0, 1.30, 0.0), 0.11, 0.035, STEEL, Vector3.ZERO, 12)
+
+func _clock(logical: Vector2) -> void:
+	var root := Node3D.new()
+	root.position = world_position(logical)
+	root.rotation.y = -PI * 0.25
+	add_child(root)
+	_cylinder(root, Vector3(0.0, 0.56, 0.0), 0.025, 1.12, STEEL, Vector3.ZERO, 10)
+	_cylinder(root, Vector3(0.0, 1.22, -0.02), 0.23, 0.04, LIMESTONE_LIGHT, Vector3(PI * 0.5, 0.0, 0.0), 24)
+	_cylinder(root, Vector3(0.0, 1.22, 0.0), 0.25, 0.028, STEEL, Vector3(PI * 0.5, 0.0, 0.0), 24)
+	_box(root, Vector3(0.0, 1.25, -0.052), Vector3(0.022, 0.14, 0.012), STEEL, Vector3(0.0, 0.0, -0.25))
+	_box(root, Vector3(0.045, 1.20, -0.053), Vector3(0.11, 0.018, 0.012), STEEL, Vector3(0.0, 0.0, 0.25))
+
+func _sign(logical: Vector2, label: String) -> void:
+	var root := Node3D.new()
+	root.name = label
+	root.position = world_position(logical)
+	root.rotation.y = -PI * 0.25
+	add_child(root)
+	_cylinder(root, Vector3(0.0, 0.55, 0.0), 0.022, 1.10, STEEL, Vector3.ZERO, 8)
+	_box(root, Vector3(0.0, 0.95, 0.0), Vector3(0.64, 0.22, 0.035), TEAL_DARK)
+	_box(root, Vector3(0.0, 0.95, -0.021), Vector3(0.54, 0.12, 0.012), CREAM_STRIPE)
+
+func _build_vegetation() -> void:
+	for p in TREES:
+		_tree(p)
+	for p in TUFTS:
+		_grass_tuft(p)
+	for p in FLOWERS_AT:
+		_flower(p)
+	for p in [Vector2(0.2, 5.8), Vector2(5.7, 0.5), Vector2(7.4, 4.0), Vector2(3.0, 7.4)]:
+		var base := world_position(p)
+		_sphere(self, base + Vector3(0.0, 0.10, 0.0), 0.28, CLIFF_DARK, Vector3(1.3, 0.55, 0.9))
+
+func _tree(logical: Vector2) -> void:
+	var root := Node3D.new()
+	root.position = world_position(logical)
+	root.rotation.y = fposmod(logical.x * 3.7 + logical.y, TAU)
+	add_child(root)
+	_cylinder(root, Vector3(0.10, 0.38, 0.0), 0.042, 0.82, TRUNK, Vector3(0.0, 0.0, -0.38), 8)
+	_sphere(root, Vector3(0.38, 0.84, 0.02), 0.32, LEAF, Vector3(2.05, 0.38, 0.78))
+	_sphere(root, Vector3(0.10, 0.72, -0.08), 0.22, LEAF_LIGHT, Vector3(1.55, 0.34, 0.62))
+
+func _grass_tuft(logical: Vector2) -> void:
+	var base := world_position(logical)
+	for i in 3:
+		var offset := Vector3(-0.07 + float(i) * 0.07, 0.07, fposmod(logical.x + float(i) * 0.11, 0.08) - 0.04)
+		_cone(self, base + offset, 0.035, 0.15 + float(i) * 0.025, LEAF_LIGHT.darkened(0.08), Vector3(0.0, 0.0, -0.18 + float(i) * 0.16))
+
+func _flower(logical: Vector2) -> void:
+	var base := world_position(logical)
+	_cylinder(self, base + Vector3(0.0, 0.045, 0.0), 0.008, 0.09, LEAF, Vector3.ZERO, 6)
+	_sphere(self, base + Vector3(0.0, 0.10, 0.0), 0.028, FLOWER, Vector3(1.0, 0.55, 1.0))
+
+func _build_dynamic_markers() -> void:
+	var ring_mesh := TorusMesh.new()
+	ring_mesh.inner_radius = 0.72
+	ring_mesh.outer_radius = 0.88
+	ring_mesh.rings = 8
+	ring_mesh.ring_segments = 40
+	selection_ring = MeshInstance3D.new()
+	selection_ring.mesh = ring_mesh
+	var selection_material := _material(AMBER, 0.75).duplicate() as StandardMaterial3D
+	selection_material.no_depth_test = true
+	selection_ring.material_override = selection_material
+	selection_ring.visible = false
+	add_child(selection_ring)
+	var disc_mesh := CylinderMesh.new()
+	disc_mesh.top_radius = 0.80
+	disc_mesh.bottom_radius = 0.80
+	disc_mesh.height = 0.018
+	disc_mesh.radial_segments = 32
+	selection_disc = MeshInstance3D.new()
+	selection_disc.mesh = disc_mesh
+	selection_disc.material_override = _material(Color(1.0, 0.68, 0.16, 0.42), 0.35)
+	selection_disc.visible = false
+	add_child(selection_disc)
+	cursor_root = Node3D.new()
+	cursor_root.name = "TileCursor"
+	add_child(cursor_root)
+	var fill_color := Color(1.0, 0.68, 0.16, 0.18)
+	_box(cursor_root, Vector3(0.0, 0.0, 0.0), Vector3(2.02, 0.025, 2.02), fill_color)
+	_box(cursor_root, Vector3(0.0, 0.018, -1.0), Vector3(2.04, 0.035, 0.055), AMBER, Vector3.ZERO, 0.35)
+	_box(cursor_root, Vector3(0.0, 0.018, 1.0), Vector3(2.04, 0.035, 0.055), AMBER, Vector3.ZERO, 0.35)
+	_box(cursor_root, Vector3(-1.0, 0.018, 0.0), Vector3(0.055, 0.035, 2.04), AMBER, Vector3.ZERO, 0.35)
+	_box(cursor_root, Vector3(1.0, 0.018, 0.0), Vector3(0.055, 0.035, 2.04), AMBER, Vector3.ZERO, 0.35)
+	cursor_root.visible = false
+	for i in MAX_ROUTE_BEADS:
+		var bead := _sphere(self, Vector3.ZERO, 0.07, AMBER, Vector3.ONE, 0.35)
+		bead.visible = false
+		route_beads.append(bead)
+	for i in 3:
+		var flag := Node3D.new()
+		flag.visible = false
+		add_child(flag)
+		_cylinder(flag, Vector3(0.0, 0.24, 0.0), 0.018, 0.48, STEEL, Vector3.ZERO, 8)
+		_box(flag, Vector3(0.12, 0.39, 0.0), Vector3(0.24, 0.14, 0.025), AMBER)
+		route_flags.append(flag)
+	for i in 6:
+		var marker := _sphere(self, Vector3.ZERO, 0.13, RED, Vector3(1.0, 1.35, 1.0), 1.2)
+		marker.visible = false
+		warning_markers.append(marker)
+
+func _process(delta: float) -> void:
+	visual_time += delta
+	_update_gate_state()
+	_update_station_state()
+	_update_squads()
+	_update_selection()
+	_update_cursor_highlight()
+	_update_routes()
+	_update_warnings()
+
+func _update_gate_state() -> void:
+	if battle.crossing_open:
+		gate_threshold.material_override = gate_open_material
+		gate_open_material.emission_energy_multiplier = 1.45 + sin(visual_time * 2.6) * 0.18
+		gate_light.visible = true
+		gate_light.light_energy = 0.82 + sin(visual_time * 2.6) * 0.12
+	else:
+		gate_threshold.material_override = gate_closed_material
+		gate_light.visible = false
+
+func _update_station_state() -> void:
+	var color := TEAL if battle.capture >= Battle.CAPTURE else RED
+	station_flag_mesh.material_override = _material(color)
+	station_ring.visible = battle.phase != Battle.Phase.WON and battle.phase != Battle.Phase.LOST
+
+func _update_squads() -> void:
 	for i in battle.allies.size():
-		if battle.allies[i].alive():
-			units.append({"squad": battle.allies[i], "friendly": true, "index": i})
+		_update_squad_view(battle.allies[i], i, true)
 	for i in battle.enemies.size():
-		if battle.enemies[i].alive():
-			units.append({"squad": battle.enemies[i], "friendly": false, "index": i})
-	units.sort_custom(func(a, b): return a.squad.pos.x + a.squad.pos.y < b.squad.pos.x + b.squad.pos.y)
-	for unit in units:
-		_draw_squad(unit.squad, unit.friendly, unit.index)
+		_update_squad_view(battle.enemies[i], i, false)
 
-func _squad_center(squad, index: int, friendly: bool) -> Vector2:
-	var c := project(squad.pos)
+func _update_squad_view(squad: Battle.Squad, index: int, friendly: bool) -> void:
+	var view = squad_views.get(squad)
+	if view == null:
+		view = TravelerSquad.new()
+		view.setup(squad.role, friendly)
+		add_child(view)
+		squad_views[squad] = view
+	view.update_squad(squad, _squad_world_center(squad, index, friendly), visual_time)
+
+func _squad_world_center(squad: Battle.Squad, index: int, friendly: bool) -> Vector3:
+	var center := surface_position(squad.pos)
 	var team := battle.allies if friendly else battle.enemies
 	for i in team.size():
 		if i == index or not team[i].alive():
 			continue
 		var overlap := 1.0 - smoothstep(0.0, 0.45, squad.pos.distance_to(team[i].pos))
-		c.x += (18.0 if i < index else -18.0) * overlap
-	return c
+		center += Vector3(0.28 if i < index else -0.28, 0.0, -0.28 if i < index else 0.28) * overlap
+	return center
 
-func _draw_squad(squad, friendly: bool, index: int) -> void:
-	var c := _squad_center(squad, index, friendly)
-	var data: Dictionary = Battle.STATS[squad.role]
-	var color: Color = data.color
-	draw_ellipse(c + Vector2(0, 13), 35.0, 11.0, Color(0.03, 0.07, 0.12, 0.32))
-	var alive_figures: int = squad.strength()
-	var slots := [Vector2(-16, 1), Vector2(0, -3), Vector2(16, 1), Vector2(-13, 12), Vector2(3, 10), Vector2(18, 12)]
-	for i in min(alive_figures, Battle.FIGURES):
-		_draw_figure(c + slots[i], color, friendly)
-	if squad.hit_flash > 0.0:
-		draw_arc(c + Vector2(0, 3), 31.0, 0, TAU, 24, Color(1.0, 0.85, 0.55), 3.0)
-	if squad.attack_flash > 0.0:
-		for a in 8:
-			var dir := Vector2.from_angle(a * TAU / 8.0)
-			draw_line(c + dir * 20.0, c + dir * 28.0, Color(1.0, 0.74, 0.28), 2.0)
-	var banner_x := -31.0 if friendly else 29.0
-	draw_line(c + Vector2(banner_x, 4), c + Vector2(banner_x, -48), INK, 2.0)
-	if friendly:
-		draw_rect(Rect2(c + Vector2(banner_x, -49), Vector2(27, 20)), color)
-		draw_rect(Rect2(c + Vector2(banner_x, -49), Vector2(27, 20)), INK, false, 1.4)
-		var font := ThemeDB.fallback_font
-		draw_string(font, c + Vector2(banner_x + 8, -34), str(index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, PAPER)
-	else:
-		var pennant := [c + Vector2(banner_x, -49), c + Vector2(banner_x - 28, -39), c + Vector2(banner_x, -29)]
-		draw_colored_polygon(pennant, color)
-		draw_polyline(pennant + [pennant[0]], INK, 1.3)
-	var width := 48.0
-	draw_rect(Rect2(c + Vector2(-24, -61), Vector2(width, 5)), INK)
-	draw_rect(Rect2(c + Vector2(-24, -61), Vector2(width * squad.hp / squad.max_hp, 5)), Color(0.55, 0.87, 0.54) if friendly else Color(0.9, 0.25, 0.24))
-	if friendly and index == selected:
-		draw_arc(c + Vector2(0, 7), 42.0, 0, TAU, 40, Color(1.0, 0.78, 0.22), 4.0)
+func _squad_center(squad: Battle.Squad, index: int, friendly: bool) -> Vector2:
+	var center := screen_position(squad.pos)
+	var team := battle.allies if friendly else battle.enemies
+	for i in team.size():
+		if i == index or not team[i].alive():
+			continue
+		var overlap := 1.0 - smoothstep(0.0, 0.45, squad.pos.distance_to(team[i].pos))
+		center.x += (18.0 if i < index else -18.0) * overlap
+	return center
 
-func _draw_figure(c: Vector2, color: Color, friendly: bool) -> void:
-	draw_line(c + Vector2(-3, 9), c + Vector2(-3, 15), INK, 2.0)
-	draw_line(c + Vector2(3, 9), c + Vector2(3, 15), INK, 2.0)
-	draw_rect(Rect2(c + Vector2(-5, -1), Vector2(10, 12)), color)
-	draw_rect(Rect2(c + Vector2(-5, -1), Vector2(10, 12)), INK, false, 1.0)
-	draw_circle(c + Vector2(0, -6), 5.0, Color(0.82, 0.68, 0.53))
-	draw_arc(c + Vector2(0, -7), 6.0, PI, TAU, 12, INK, 4.0)
-	if friendly:
-		draw_rect(Rect2(c + Vector2(-6, 2), Vector2(4, 8)), PAPER)
-	else:
-		draw_line(c + Vector2(5, 0), c + Vector2(10, -9), INK, 2.0)
-
-func _draw_cursor() -> void:
-	if not cursor_visible or cursor.x < 0 or cursor.y < 0 or cursor.x >= Battle.SIZE or cursor.y >= Battle.SIZE:
+func _update_selection() -> void:
+	if selected < 0 or selected >= battle.allies.size() or not battle.allies[selected].alive():
+		selection_ring.visible = false
+		selection_disc.visible = false
 		return
-	var points := _tile_points(cursor)
-	for i in points.size():
-		var a: Vector2 = points[i]
-		var b: Vector2 = points[(i + 1) % points.size()]
-		draw_line(a, a.lerp(b, 0.28), Color(1.0, 0.86, 0.28), 3.0)
-		draw_line(b, b.lerp(a, 0.28), Color(1.0, 0.86, 0.28), 3.0)
+	var squad: Battle.Squad = battle.allies[selected]
+	var center := _squad_world_center(squad, selected, true) + Vector3(0.0, 0.045, 0.0)
+	selection_ring.visible = true
+	selection_disc.visible = true
+	selection_ring.position = center
+	selection_disc.position = center - Vector3(0.0, 0.018, 0.0)
+	selection_ring.scale = Vector3.ONE * (1.0 + sin(visual_time * 4.0) * 0.025)
+
+func _update_cursor_highlight() -> void:
+	var target := Vector2i(-1, -1)
+	if cursor_visible:
+		target = cursor
+	elif selected >= 0 and battle.legal(hover_tile):
+		target = hover_tile
+	if target.x < 0 or target.x >= Battle.SIZE or target.y < 0 or target.y >= Battle.SIZE:
+		cursor_root.visible = false
+		return
+	cursor_root.visible = true
+	cursor_root.position = world_position(Vector2(target)) + Vector3(0.0, 0.035, 0.0)
+
+func _update_routes() -> void:
+	var used := 0
+	for i in battle.allies.size():
+		var squad: Battle.Squad = battle.allies[i]
+		var flag := route_flags[i]
+		if squad.alive() and not squad.route.is_empty():
+			var data: Dictionary = Battle.STATS[squad.role]
+			var color: Color = data.color.lightened(0.15)
+			used = _place_route_beads(squad.pos, squad.route, color, used)
+			flag.visible = true
+			flag.position = surface_position(Vector2(squad.route.back())) + Vector3(0.0, 0.04, 0.0)
+			for child in flag.get_children():
+				if child is MeshInstance3D and child.position.y > 0.3:
+					child.material_override = _material(data.color)
+		else:
+			flag.visible = false
+	if selected >= 0 and selected < battle.allies.size() and battle.allies[selected].alive():
+		var target := cursor if cursor_visible else hover_tile
+		if battle.legal(target):
+			var squad: Battle.Squad = battle.allies[selected]
+			var route := battle.find_route(squad.pos, target)
+			used = _place_route_beads(squad.pos, route, Color(0.94, 0.88, 0.69), used)
+	for i in range(used, route_beads.size()):
+		route_beads[i].visible = false
+
+func _place_route_beads(start: Vector2, route: Array[Vector2i], color: Color, used: int) -> int:
+	var last := start
+	for tile in route:
+		var next := Vector2(tile)
+		var distance := last.distance_to(next)
+		var steps := maxi(2, int(distance * 5.0))
+		for n in steps:
+			if used >= route_beads.size():
+				return used
+			var logical := last.lerp(next, float(n) / float(steps - 1))
+			var bead := route_beads[used]
+			bead.visible = true
+			bead.position = surface_position(logical) + Vector3(0.0, 0.13, 0.0)
+			bead.material_override = _material(color, 0.32)
+			used += 1
+		last = next
+	return used
+
+func _update_warnings() -> void:
+	for i in warning_markers.size():
+		var marker := warning_markers[i]
+		if i >= battle.warnings.size():
+			marker.visible = false
+			continue
+		var warning: Dictionary = battle.warnings[i]
+		marker.visible = true
+		marker.position = world_position(warning.pos) + Vector3(0.0, 1.0 + sin(visual_time * 7.0) * 0.10, 0.0)
+		marker.scale = Vector3(1.0, 1.35, 1.0) * (1.0 + sin(visual_time * 8.0) * 0.12)

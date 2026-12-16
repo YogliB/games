@@ -73,7 +73,7 @@ func _make_mask() -> void:
 		Vector2i(0, 8), Vector2i(0, 7), Vector2i(1, 8),
 		Vector2i(8, 8), Vector2i(8, 7), Vector2i(7, 8),
 	]
-	rocks = [Vector2i(4, 3), Vector2i(3, 4), Vector2i(4, 4), Vector2i(4, 5), Vector2i(5, 4)]
+	rocks = [Vector2i(4, 2), Vector2i(4, 3), Vector2i(4, 5), Vector2i(4, 6)]
 	for x in SIZE:
 		for y in SIZE:
 			var tile := Vector2i(x, y)

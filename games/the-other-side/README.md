@@ -4,9 +4,11 @@ One-battle tactical prototype in the *There Comes a Time* universe. Three
 small squads invade an unknown dusk world through a controlled crossing and
 try to seize a hilltop waystation before the operation deadline.
 
-The playable prototype still uses code-drawn 2D stand-ins. The approved
-[visual direction](docs/ART.md) for this game is stylized 3D. The reference
-images are design material, not assets loaded by the game.
+The playable vertical slice uses procedural stylized 3D: a coastal platform,
+the monumental violet crossing, a mustard train dividing the field, and the
+footbridge crossing it. The approved [visual direction](docs/ART.md) is the
+benchmark. The reference images are design material, not assets loaded by the
+game.
 
 ## Run
 
@@ -62,8 +64,9 @@ orders queued while manually paused wait for manual resume. Squads without
 replacement orders continue their existing routes. Orders still target tile
 centers, but squads travel in straight lines across open ground, keep their
 exact position when reordered in flight, and use the static visibility graph
-to route around rocks and clipped corners without grazing blocked tiles. The
-cursor can pass over impassable tiles, but orders there are rejected.
+to route around the train and clipped corners without grazing blocked tiles.
+The footbridge tile at the center of the train line is passable. The cursor
+can pass over impassable tiles, but orders there are rejected.
 
 ## Rules
 
@@ -111,16 +114,22 @@ live gameplay rather than the opening board.
 - `src/battle.gd` - renderer-independent simulation: squad stats and state,
   tile mask, visibility-graph routes, combat, capture and hold objectives, gate reserves,
   flank and counterattack spawning, timeout, and the agent commander.
-- `src/battlefield.gd` - isometric projection, hit testing, terrain, rocks,
-  station, gate, water/sky backdrop, decorations, stored and preview routes, warnings,
-  and animated code-drawn squad formations.
+- `src/battlefield.gd` - 3D world construction and presentation: orthographic
+  camera, sky, sun and fill light, water, terraced island columns, tracks,
+  train, footbridge, gate, station, props, vegetation, picking, selection and
+  cursor markers, route beads, destination flags, warnings, and squad animation.
+- `src/travelers.gd` - primitive-built Traveler and Warden figures, squad
+  formations, role silhouettes, walk/idle motion, casualty hiding, and combat flashes.
+- `src/world_labels.gd` - 2D overlay for camera-projected squad banners,
+  health bars, and destination numbers.
 - `src/main.gd` - programmatic InputMap, mouse/keyboard/gamepad control,
   tactical pause input, restart, CLI parsing, autopilot ticking, playtest logs,
   fast-forward, and screenshot capture.
 - `src/hud.gd` - fixed paper-and-ink HUD, objective/progress, deadline,
   crossing state, clickable pause and squad cards, hints, warnings, and result card.
 - `tests/battle_test.gd` - headless `SceneTree` contract tests; exits 1 when
-  any check fails.
+  any check fails. Mouse clicks derive from the 3D camera projection rather
+  than fixed pixels.
 
 Scripts use local `preload()` constants rather than `class_name`, so the
 project works from a fresh clone without depending on generated class cache
@@ -133,7 +142,22 @@ state. `.godot/` is ignored.
   is a parse error.
 - Headless script-load failures can still exit 0, so inspect logs for
   `SCRIPT ERROR`/`ERROR` in addition to the process status.
+- `Node3D.look_at()` requires the node to be inside the scene tree. Use
+  `look_at_from_position()` when a camera or prop transform is configured
+  before insertion.
+- `Camera3D.unproject_position()` also requires the camera to be inside the
+  scene. `SceneTree` contract tests need `await process_frame` before relying
+  on automatically ready nodes or camera projection.
+- Orthographic `Camera3D.size` is the full vertical world height. In
+  `gl_compatibility`, sky ambient alone can leave shadowed faces nearly black;
+  the slice uses a low-energy shadowless fill light while keeping the warm
+  shadow-casting sun.
+- On macOS Retina displays, `--windowed` screenshot files can use the physical
+  backing-store size rather than logical 1280x720. The stretched composition is
+  still the same; inspect content rather than treating the larger dimensions as
+  a game-resolution bug.
 
 ## Prototype status
 
+3D vertical slice: the train-line reshape is in place and the agent still wins.
 Result: 2026-12-15 retune - player wants normal-speed selection; only manual pause holds orders for group planning.

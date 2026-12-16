@@ -1,12 +1,16 @@
-extends Node2D
+extends Node3D
 
 const Battle = preload("res://src/battle.gd")
 const Battlefield = preload("res://src/battlefield.gd")
 const Hud = preload("res://src/hud.gd")
+const WorldLabels = preload("res://src/world_labels.gd")
 
 var battle: Battle
 var battlefield: Battlefield
 var hud: Hud
+var labels: WorldLabels
+var overlay_layer: CanvasLayer
+var ready_complete := false
 var selected := -1
 var last_selected := -1
 var cursor := Vector2i(6, 6)
@@ -21,8 +25,14 @@ var terminal_logged := false
 var screenshot_requested := false
 
 func _ready() -> void:
+	if ready_complete:
+		return
+	ready_complete = true
 	_parse_args()
 	_setup_input()
+	overlay_layer = CanvasLayer.new()
+	overlay_layer.layer = 5
+	add_child(overlay_layer)
 	_new_battle()
 	if screenshot_path != "" and DisplayServer.get_name() == "headless":
 		printerr("[screenshot] cannot capture in headless mode; run without --headless")
@@ -94,6 +104,8 @@ func _bind(action: StringName, keys: Array, buttons: Array, axes: Array) -> void
 func _new_battle() -> void:
 	if battlefield != null:
 		battlefield.queue_free()
+	if labels != null:
+		labels.queue_free()
 	if hud != null:
 		hud.queue_free()
 	battle = Battle.new()
@@ -103,11 +115,16 @@ func _new_battle() -> void:
 	battlefield.cursor = cursor
 	battlefield.cursor_visible = cursor_visible
 	add_child(battlefield)
+	labels = WorldLabels.new()
+	labels.battle = battle
+	labels.camera = battlefield.camera
+	labels.battlefield = battlefield
+	overlay_layer.add_child(labels)
 	hud = Hud.new()
 	hud.battle = battle
 	hud.selected = selected
 	hud.agent_enabled = agent_enabled
-	add_child(hud)
+	overlay_layer.add_child(hud)
 	terminal_logged = false
 
 func _physics_process(delta: float) -> void:

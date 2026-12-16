@@ -12,7 +12,8 @@ func check(name: String, condition) -> void:
 		failures += 1
 		print("[fail] ", name)
 
-func _init() -> void:
+func _initialize() -> void:
+	await process_frame
 	if call("run_contracts") != true:
 		failures += 1
 	print("failures=", failures)
@@ -73,7 +74,7 @@ func run_contracts() -> bool:
 	crossing.enemies.clear()
 	check("crossing order starts", crossing.order(1, Battle.STATION))
 	var entered_blocked := false
-	var blocked := [Vector2i(4, 3), Vector2i(3, 4), Vector2i(4, 4), Vector2i(4, 5), Vector2i(5, 4)]
+	var blocked := [Vector2i(4, 2), Vector2i(4, 3), Vector2i(4, 5), Vector2i(4, 6)]
 	for i in 720:
 		crossing.tick(1.0 / 60.0)
 		for tile in blocked:
@@ -81,13 +82,13 @@ func run_contracts() -> bool:
 				entered_blocked = true
 		if crossing.allies[1].route.is_empty():
 			break
-	check("long route reaches station without rocks", crossing.allies[1].pos.distance_to(Vector2(Battle.STATION)) < 0.01 and not entered_blocked)
+	check("long route reaches station without train siding", crossing.allies[1].pos.distance_to(Vector2(Battle.STATION)) < 0.01 and not entered_blocked)
 
 	var corner := Battle.new()
 	corner.enemies.clear()
 	corner.allies[0].pos = Vector2(3, 3)
-	check("corner order starts", corner.order(0, Vector2i(4, 2)))
-	var corner_goal := Vector2i(4, 2)
+	check("corner order starts", corner.order(0, Vector2i(4, 1)))
+	var corner_goal := Vector2i(4, 1)
 	check("blocked corner rejects direct graze", not (corner.allies[0].route.size() == 1 and corner.allies[0].route[0] == corner_goal))
 
 	var contested := Battle.new()
@@ -136,14 +137,16 @@ func run_contracts() -> bool:
 
 	var smoke := Main.new()
 	root.add_child(smoke)
-	smoke._ready()
 	var upper_projection: Vector2 = smoke.battlefield.project(Vector2(6, 4))
 	var lower_projection: Vector2 = smoke.battlefield.project(Vector2(6, 5))
 	var midpoint_projection: Vector2 = smoke.battlefield.project(Vector2(6, 4.5))
+	var guards_screen := smoke.battlefield.screen_position(Vector2(7, 6))
+	var station_screen := smoke.battlefield.screen_position(Vector2(Battle.STATION))
+	var invalid_screen := smoke.battlefield.screen_position(Vector2(Battle.GATE)) + Vector2(480, 0)
 	check("projection smooth between terrace rows", midpoint_projection.is_equal_approx((upper_projection + lower_projection) * 0.5))
 	check("isolated guards draw at exact center", smoke.battlefield._squad_center(smoke.battle.allies[0], 0, true).is_equal_approx(smoke.battlefield.project(smoke.battle.allies[0].pos)))
-	click_at(smoke, Vector2(696, 534))
-	click_at(smoke, Vector2(640, 196))
+	click_at(smoke, guards_screen)
+	click_at(smoke, station_screen)
 	smoke._physics_process(0.1)
 	check("first order starts battle", smoke.battle.elapsed > 0.0 and smoke.battle.allies[0].pos != Vector2(7, 6))
 	var elapsed := smoke.battle.elapsed
@@ -158,7 +161,7 @@ func run_contracts() -> bool:
 	check("cursor order moves squad", smoke.battle.elapsed > elapsed and smoke.battle.allies[1].pos != Vector2(7, 7))
 	elapsed = smoke.battle.elapsed
 	press_action(smoke, &"select_3")
-	click_at(smoke, Vector2(10, 300))
+	click_at(smoke, invalid_screen)
 	smoke._physics_process(0.1)
 	check("invalid destination keeps selection and time running", smoke.selected == 2 and is_equal_approx(smoke.battle.elapsed, elapsed + 0.1))
 	elapsed = smoke.battle.elapsed
@@ -167,9 +170,9 @@ func run_contracts() -> bool:
 	check("cancel keeps battle running", smoke.selected == -1 and is_equal_approx(smoke.battle.elapsed, elapsed + 0.1))
 	press_action(smoke, &"restart")
 	key_at(smoke, KEY_SPACE)
-	click_at(smoke, Vector2(696, 534))
+	click_at(smoke, guards_screen)
 	check("click guards figure selects guards", smoke.selected == 0)
-	click_at(smoke, Vector2(640, 196))
+	click_at(smoke, station_screen)
 	check("click station orders selected squad", smoke.selected == -1 and not smoke.battle.allies[0].route.is_empty())
 	var guards := smoke.battle.allies[0]
 	var rangers := smoke.battle.allies[1]
