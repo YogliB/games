@@ -27,7 +27,8 @@ wherever the line ends.
 
 ## World rules
 
-- Crossings are not a way to revisit and rewrite history.
+- Ordinary crossings are not a way to revisit and rewrite history.
+  The exception is rare loops, below.
 - Each crossing leads to one place and era. You arrive physically, but
   not in your own "now." Think of a Mass Effect relay with a fixed era
   as well as a fixed place. Conventional travel is too slow to bypass
@@ -39,9 +40,12 @@ wherever the line ends.
   unpredictable, unscheduled, never guaranteed.
 - Crossings can't happen anywhere — they only occur at certain fixed
   places, like stations on the lines.
-- Lines mostly lead somewhere new; rare loops exist as exceptions —
-  and a loop can land a traveler back in their own past, though this
-  is vanishingly rare.
+- Lines mostly lead somewhere new; rare loops exist as exceptions.
+  A loop's destination is fixed like any crossing's — you can't aim
+  it — but it can land a traveler back in their own past, in their
+  own civilization's history, where what they do can change it.
+  Vanishingly rare; blast radius unknown and never simulated. See
+  the unnamed order below.
 - Control technology lets a civilization hold crossings open at fixed
   sites and set border policy — each civ does it differently, like
   countries today. The most advanced civs can also predict openings;
@@ -67,6 +71,32 @@ wherever the line ends.
   archives, enforcement by reputation rather than armies.
 - People can make choices that matter to the people they meet without
   the game having to track butterfly effects across timelines.
+
+## The unnamed order
+
+A single organization spans civilizations and eras. It is not an
+empire: no territory, no throne, no army, no way to act faster than
+a crossing opens. Its reach is exactly as long as its archives.
+
+- Members are scattered across civilizations and across eras of the
+  same civilization, and mostly never meet. Each inherits records,
+  adds to them, and passes them on through whatever survives —
+  border facilities, chart archives, carved stone. The order is a
+  relay, not a hierarchy.
+- Between civilizations it moves the way everything does: cargo
+  through crossings. Messages, charts, recruits — at the same
+  glacial pace as all inter-civ traffic.
+- Its power is memory and reputation — the galactic layer's soft
+  power turned to secrets. Enforcement by archive, not armies.
+- It guards one secret: loops. It maps candidate sites and suppresses
+  knowledge of them, but cannot fire or close them — loops are
+  geography, not gates. When one goes off, it responds: retrieve the
+  traveler, seal the site, manage what the changed era remembers.
+- Its motive is self-defense. A rewritten history can erase its own
+  archives; its power is its memory, so it defends continuity of
+  record. The threat is universal — a loop's fallout hits every
+  neighbor — which is why the suppression is universal. To most
+  people it is rumor; to its members it is the only job.
 
 ## Gates and visual language
 
