@@ -57,6 +57,9 @@ All game arguments go after `--`.
 | Pause/resume plans | `Space` | X |
 | Order destination | Left click a tile | - |
 | Replay from result card | Click REPLAY | A or Start |
+| Zoom camera | Mouse wheel or `-`/`=` | Triggers |
+| Rotate camera | `Q`/`E` | Right stick left/right |
+| Pan camera | `W`/`A`/`S`/`D` or middle-mouse drag | - |
 
 Selecting and issuing orders runs at normal speed. To compose orders for
 several squads, pause manually with `Space`, X, or the top pause control;
@@ -123,8 +126,15 @@ opening board.
   camera, sky, sun and fill light, water, terraced island columns, tracks,
   train, footbridge, gate, station, props, vegetation, picking, selection and
   cursor markers, route beads, destination flags, warnings, and squad animation.
-- `src/travelers.gd` - primitive-built Traveler and Warden figures, squad
-  formations, role silhouettes, walk/idle motion, casualty hiding, and combat flashes.
+- `src/travelers.gd` - skinned KayKit character figures with role kitbashing
+  (ivory brims, packs, bedroll, scarf, side bags, stolen knight sword/shield),
+  palette-swapped expedition and warden textures, formation slots, animation
+  state machine (idle/walk/attack/death), casualty death clips, combat flashes.
+- `assets/kaykit/` - KayKit Adventurers Character Pack 1.0 (`Knight.glb`,
+  `Rogue.glb`, `Barbarian.glb`, `Rogue_Hooded.glb`) by Kay Lousberg, CC0; see
+  `assets/kaykit/LICENSE.txt`. The three `traveler_*.png` / `warden_cloth.png`
+  textures are palette-swapped derivatives of the pack's embedded palette
+  atlases (cloth hues shifted to expedition orange and warden indigo).
 - `src/world_labels.gd` - 2D overlay for camera-projected squad banners,
   health bars, and destination numbers.
 - `src/main.gd` - programmatic InputMap, mouse/keyboard/gamepad control,
@@ -153,6 +163,14 @@ state. `.godot/` is ignored.
 - `Camera3D.unproject_position()` also requires the camera to be inside the
   scene. `SceneTree` contract tests need `await process_frame` before relying
   on automatically ready nodes or camera projection.
+- New image/audio/model files only become loadable after the import scan
+  (`godot --headless --path . --import`); a `load()` before reimport fails
+  with "No loader found for resource".
+- KayKit character glbs embed every weapon variant visible at the hand slots;
+  hide the unused meshes per role. `handslot.l/r` import as bones with
+  auto-created `BoneAttachment3D` parents, so gear can attach or be stolen
+  across characters sharing the rig. Bone-local axes are world-aligned at
+  rest and the chibi head is ~1.1 units wide — accessories need chibi scale.
 - Orthographic `Camera3D.size` is the full vertical world height. In
   `gl_compatibility`, sky ambient alone can leave shadowed faces nearly black;
   the slice uses a low-energy shadowless fill light while keeping the warm

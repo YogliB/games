@@ -4,6 +4,16 @@ const Battle = preload("res://src/battle.gd")
 const TravelerSquad = preload("res://src/travelers.gd")
 
 const TILE_M := 2.0
+const CAM_PITCH := 0.5333
+const CAM_DIST := 33.5
+const CAM_FOCUS_Y := 0.65
+const ZOOM_MIN := 9.0
+const ZOOM_MAX := 22.0
+const ZOOM_WHEEL := 1.12
+const ZOOM_KEY_RATE := 1.6
+const PAN_LIMIT := 5.5
+const PAN_RATE := 7.0
+const ROTATE_PAD_RATE := 1.9
 const ELEVATION_M := 1.4
 const CLIFF_BOTTOM := -1.75
 const WATER_Y := -0.58
@@ -52,6 +62,14 @@ var cursor_visible := false
 var camera: Camera3D
 var materials := {}
 var visual_time := 0.0
+var cam_yaw := 0.9828
+var cam_yaw_target := 0.9828
+var zoom := 18.0
+var zoom_target := 18.0
+var pan_offset := Vector2.ZERO
+var pan_target := Vector2.ZERO
+var drag_panning := false
+var drag_ground := Vector3.ZERO
 var squad_views := {}
 var selection_ring: MeshInstance3D
 var selection_disc: MeshInstance3D
@@ -260,7 +278,7 @@ func _build_camera() -> void:
 	camera.far = 90.0
 	camera.current = true
 	add_child(camera)
-	camera.look_at_from_position(Vector3(24.0, 17.0, 16.0), Vector3(0.0, 0.65, 0.0), Vector3.UP)
+	_update_camera_transform()
 
 func _build_environment() -> void:
 	var world := WorldEnvironment.new()
@@ -315,9 +333,35 @@ func _build_water() -> void:
 	water.name = "Water"
 	water.mesh = mesh
 	water.position = Vector3(0.0, WATER_Y, 0.0)
-	water.material_override = _material(WATER)
+	water.material_override = _water_material()
 	add_child(water)
 	_build_shore_foam()
+
+func _water_material() -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode specular_disabled, diffuse_burley;
+
+uniform vec4 base : source_color = vec4(0.065, 0.33, 0.36, 1.0);
+uniform vec4 glint : source_color = vec4(0.16, 0.52, 0.52, 1.0);
+uniform vec4 deep : source_color = vec4(0.045, 0.24, 0.28, 1.0);
+
+void fragment() {
+	vec2 world = UV * 90.0;
+	float slow = TIME * 0.7;
+	float band_a = sin(world.x * 1.9 + slow + sin(world.y * 1.3 - slow * 0.7) * 1.8);
+	float band_b = sin(world.y * 2.3 - slow * 0.8 + sin(world.x * 1.1 + slow * 0.5) * 1.5);
+	float wave = band_a * band_b;
+	float glint_mask = smoothstep(0.86, 0.99, wave);
+	vec3 color = mix(base.rgb, glint.rgb, glint_mask * 0.6);
+	ALBEDO = color;
+	ROUGHNESS = 0.85;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	return material
 
 func _terrain_present(tile: Vector2i) -> bool:
 	return battle.legal(tile) or tile in battle.rocks
@@ -695,8 +739,82 @@ func _build_dynamic_markers() -> void:
 		marker.visible = false
 		warning_markers.append(marker)
 
+func _update_camera_transform() -> void:
+	if camera == null:
+		return
+	var focus := Vector3(pan_offset.x, CAM_FOCUS_Y, pan_offset.y)
+	var horizontal := CAM_DIST * cos(CAM_PITCH)
+	var offset := Vector3(sin(cam_yaw) * horizontal, CAM_DIST * sin(CAM_PITCH), cos(cam_yaw) * horizontal)
+	camera.size = zoom
+	camera.look_at_from_position(focus + offset, focus, Vector3.UP)
+
+func _ground_under(point: Vector2) -> Vector3:
+	var origin := camera.project_ray_origin(point)
+	var normal := camera.project_ray_normal(point)
+	if absf(normal.y) < 0.001:
+		return origin
+	var t := (CAM_FOCUS_Y - origin.y) / normal.y
+	return origin + normal * t
+
+func _zoom_at(point: Vector2, factor: float) -> void:
+	var before := _ground_under(point)
+	zoom_target = clampf(zoom_target * factor, ZOOM_MIN, ZOOM_MAX)
+	zoom = zoom_target
+	_update_camera_transform()
+	var after := _ground_under(point)
+	pan_offset.x += before.x - after.x
+	pan_offset.y += before.z - after.z
+	pan_target = pan_offset
+	_clamp_pan()
+	_update_camera_transform()
+
+func _clamp_pan() -> void:
+	pan_target.x = clampf(pan_target.x, -PAN_LIMIT, PAN_LIMIT)
+	pan_target.y = clampf(pan_target.y, -PAN_LIMIT, PAN_LIMIT)
+
+func _camera_input(delta: float) -> void:
+	var pan_input := Input.get_axis(&"cam_pan_left", &"cam_pan_right")
+	var pan_vertical := Input.get_axis(&"cam_pan_up", &"cam_pan_down")
+	if absf(pan_input) > 0.01 or absf(pan_vertical) > 0.01:
+		var forward := Vector2(sin(cam_yaw + PI), cos(cam_yaw + PI))
+		var right := Vector2(sin(cam_yaw + PI * 0.5), cos(cam_yaw + PI * 0.5))
+		pan_target += (right * pan_input + forward * pan_vertical) * PAN_RATE * delta * (zoom / 18.0)
+		_clamp_pan()
+	var pad_rotate := Input.get_axis(&"cam_rotate_left", &"cam_rotate_right")
+	if absf(pad_rotate) > 0.01:
+		cam_yaw_target += pad_rotate * ROTATE_PAD_RATE * delta
+	var zoom_in := Input.get_action_strength(&"cam_zoom_in")
+	var zoom_out := Input.get_action_strength(&"cam_zoom_out")
+	if zoom_in > 0.01 or zoom_out > 0.01:
+		zoom_target = clampf(zoom_target * (1.0 + (zoom_out - zoom_in) * ZOOM_KEY_RATE * delta), ZOOM_MIN, ZOOM_MAX)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+			_zoom_at(event.position, 1.0 / ZOOM_WHEEL)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+			_zoom_at(event.position, ZOOM_WHEEL)
+		elif event.button_index == MOUSE_BUTTON_MIDDLE:
+			drag_panning = event.pressed
+			if drag_panning:
+				drag_ground = _ground_under(event.position)
+	elif event is InputEventMouseMotion and drag_panning:
+		var ground := _ground_under(event.position)
+		pan_target.x += drag_ground.x - ground.x
+		pan_target.y += drag_ground.z - ground.z
+		_clamp_pan()
+		pan_offset = pan_target
+		_update_camera_transform()
+		drag_ground = _ground_under(event.position)
+
 func _process(delta: float) -> void:
 	visual_time += delta
+	_camera_input(delta)
+	var ease := 1.0 - exp(-delta * 9.0)
+	cam_yaw = lerp_angle(cam_yaw, cam_yaw_target, ease)
+	zoom = lerpf(zoom, zoom_target, ease)
+	pan_offset = pan_offset.lerp(pan_target, ease)
+	_update_camera_transform()
 	_update_gate_state()
 	_update_station_state()
 	_update_squads()

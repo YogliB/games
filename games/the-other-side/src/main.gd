@@ -83,6 +83,14 @@ func _setup_input() -> void:
 	_bind(&"cursor_down", [KEY_DOWN], [JOY_BUTTON_DPAD_DOWN], [[JOY_AXIS_LEFT_Y, 1.0]])
 	_bind(&"cursor_left", [KEY_LEFT], [JOY_BUTTON_DPAD_LEFT], [[JOY_AXIS_LEFT_X, -1.0]])
 	_bind(&"cursor_right", [KEY_RIGHT], [JOY_BUTTON_DPAD_RIGHT], [[JOY_AXIS_LEFT_X, 1.0]])
+	_bind(&"cam_pan_left", [KEY_A], [], [])
+	_bind(&"cam_pan_right", [KEY_D], [], [])
+	_bind(&"cam_pan_up", [KEY_W], [], [])
+	_bind(&"cam_pan_down", [KEY_S], [], [])
+	_bind(&"cam_rotate_left", [KEY_Q], [], [[JOY_AXIS_RIGHT_X, -1.0]])
+	_bind(&"cam_rotate_right", [KEY_E], [], [[JOY_AXIS_RIGHT_X, 1.0]])
+	_bind(&"cam_zoom_in", [KEY_EQUAL], [], [[JOY_AXIS_TRIGGER_RIGHT, 1.0]])
+	_bind(&"cam_zoom_out", [KEY_MINUS], [], [[JOY_AXIS_TRIGGER_LEFT, 1.0]])
 
 func _bind(action: StringName, keys: Array[int], buttons: Array[int], axes: Array) -> void:
 	if InputMap.has_action(action):
