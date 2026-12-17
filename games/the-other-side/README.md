@@ -75,9 +75,12 @@ can pass over impassable tiles, but orders there are rejected.
   slow and tough. Each squad is six figures; survivor pips and health bars
   fall as the squad takes damage.
 - Squads stop to fight enemies in reach, then resume their orders. Ordering a
-  squad away briefly overrides engagement so retreats and repositioning work.
+  squad away briefly overrides engagement so retreats and repositioning work;
+  ordering its current tile does not.
 - High ground extends attack reach. The station terrace is the high ground
   near the upper side of the board.
+- Rangers need a clear line of sight; the train cars and clipped corners block
+  their shots. Melee squads are unaffected.
 - The crossing closes permanently 45 seconds into the operation. If a living
   friendly squad is on or beside the gate and no living enemy contests it at
   that moment, all surviving squads are refilled once. Otherwise the reserve
@@ -85,9 +88,9 @@ can pass over impassable tiles, but orders there are rejected.
 - Capture the waystation by occupying its tile or a cardinal neighbor while
   no enemy is there. Capture pauses while contested and slowly decays while
   abandoned. Ten seconds of capture starts the hold phase.
-- Hold the same foothold for 120 seconds of uncontested occupation. Three
-  telegraphed counterattacks arrive from different flanks as hold progress
-  passes 5, 42, and 82 seconds.
+- Hold the same foothold for 120 seconds of uncontested occupation. Losing
+  the foothold resets hold progress to zero. Three telegraphed counterattacks
+  arrive from different flanks as hold progress passes 5, 42, and 82 seconds.
 - Win by completing the hold. Lose if all three squads are destroyed or the
   240-second deadline expires.
 
@@ -102,9 +105,11 @@ state, and reinforcement state once per second, prints a terminal outcome,
 then exits on terminal state or the time limit.
 
 `--screenshot <path>` writes one PNG after `frame_post_draw`, logs the written
-path, and quits. With `--agent`, it first fast-forwards about 25 simulated
-seconds through the same tick and agent-order functions, so the capture shows
-live gameplay rather than the opening board.
+path, and quits. The path must end in `.png` and contain no `..` segments;
+invalid paths fail with exit 1 before any file operation. With `--agent`, it
+first fast-forwards about 25 simulated seconds through the same tick and
+agent-order functions, so the capture shows live gameplay rather than the
+opening board.
 
 ## Structure
 

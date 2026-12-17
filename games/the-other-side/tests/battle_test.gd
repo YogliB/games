@@ -135,6 +135,51 @@ func run_contracts() -> bool:
 		chase.tick(1.0 / 60.0)
 	check("enemy chase reaches melee", chase.allies[0].hp < chase.allies[0].max_hp)
 
+	var hold_reset := Battle.new()
+	hold_reset.phase = Battle.Phase.HOLD
+	hold_reset.held = 50.0
+	hold_reset.enemies.clear()
+	for squad in hold_reset.allies:
+		squad.pos = Vector2(7, 7)
+		squad.route.clear()
+	hold_reset.tick(1.0 / 60.0)
+	check("lost foothold resets hold", hold_reset.held == 0.0)
+
+	var hold_keep := Battle.new()
+	hold_keep.phase = Battle.Phase.HOLD
+	hold_keep.held = 50.0
+	hold_keep.enemies.clear()
+	hold_keep.allies[0].pos = Vector2(Battle.STATION)
+	hold_keep.allies[0].route.clear()
+	hold_keep.tick(1.0 / 60.0)
+	check("occupied foothold keeps hold", hold_keep.held > 50.0)
+
+	var los := Battle.new()
+	var shooter := los.allies[1]
+	shooter.pos = Vector2(3, 2)
+	var behind_train := los._make_squad("Wardens", Vector2i(5, 2))
+	var open_target := los._make_squad("Wardens", Vector2i(3, 4))
+	var blocked_foes: Array[Battle.Squad] = []
+	blocked_foes.append(behind_train)
+	var open_foes: Array[Battle.Squad] = []
+	open_foes.append(open_target)
+	check("train blocks ranger shots", los._nearest_foe(shooter, blocked_foes) == null)
+	check("clear line allows ranger shots", los._nearest_foe(shooter, open_foes) == open_target)
+
+	var wave_skip := Battle.new()
+	wave_skip.phase = Battle.Phase.HOLD
+	wave_skip.enemies.clear()
+	wave_skip.allies[0].pos = Vector2(Battle.STATION)
+	wave_skip.allies[0].route.clear()
+	wave_skip.held = 1.0
+	wave_skip.tick(5.0)
+	wave_skip.tick(0.1)
+	check("wave telegraph survives tick jump", wave_skip.wave_telegraphed[0])
+
+	var self_order := Battle.new()
+	check("self order accepted", self_order.order(0, Vector2i(7, 6)))
+	check("stationary order keeps engagement", self_order.allies[0].override_timer == 0.0)
+
 	var smoke := Main.new()
 	root.add_child(smoke)
 	var upper_projection: Vector2 = smoke.battlefield.project(Vector2(6, 4))
@@ -225,6 +270,13 @@ func run_contracts() -> bool:
 	smoke.agent_enabled = false
 	press_action(smoke, &"cycle")
 	check("gamepad cycle selects living squad", smoke.selected == 0)
+	smoke.agent_timer = 0.7
+	smoke.playtest_elapsed = 12.0
+	press_action(smoke, &"restart")
+	check("restart resets agent timers", smoke.agent_timer == 0.0 and smoke.playtest_elapsed == 0.0)
+	check("png screenshot path valid", smoke._valid_screenshot_path("/tmp/probe.png"))
+	check("non-png screenshot path rejected", not smoke._valid_screenshot_path("/tmp/probe.txt"))
+	check("traversal screenshot path rejected", not smoke._valid_screenshot_path("/tmp/../probe.png"))
 	smoke.queue_free()
 
 	var defeat := Battle.new()

@@ -11,6 +11,7 @@ const HOLD_TIME := 120.0
 const RESERVES_AT := 45.0
 const FIGURES := 6
 const ENGAGE_OVERRIDE := 0.8
+const RANGED_REACH := 2.0
 const WAVE_MARKS := [5.0, 42.0, 82.0]
 const STATS := {
 	"Guards": {"hp": 150.0, "speed": 1.7, "range": 1.1, "damage": 15.0, "cooldown": 0.75, "color": Color(0.16, 0.55, 0.52), "sign": "circle"},
@@ -134,7 +135,8 @@ func order(index: int, tile: Vector2i) -> bool:
 	if path.is_empty() and squad.pos != Vector2(tile):
 		return false
 	squad.route = path
-	squad.override_timer = ENGAGE_OVERRIDE
+	if not path.is_empty():
+		squad.override_timer = ENGAGE_OVERRIDE
 	if phase == Phase.READY:
 		phase = Phase.ASSAULT
 		elapsed = 0.0
@@ -231,6 +233,8 @@ func _nearest_foe(squad: Squad, foes: Array[Squad]) -> Squad:
 			reach += 0.65
 		var distance := squad.pos.distance_to(foe.pos)
 		if distance <= reach and distance < best_distance:
+			if reach >= RANGED_REACH and not _clear_path(squad.pos, foe.pos):
+				continue
 			best = foe
 			best_distance = distance
 	return best
@@ -309,7 +313,7 @@ func _update_events() -> void:
 	for i in WAVE_MARKS.size():
 		var mark: float = WAVE_MARKS[i]
 		if phase == Phase.ASSAULT or phase == Phase.HOLD:
-			if not wave_telegraphed[i] and held >= mark - 3.0 and held < mark:
+			if not wave_telegraphed[i] and held >= mark - 3.0:
 				wave_telegraphed[i] = true
 				var spawn := _wave_spawn(i)
 				warnings.append({"kind": "wave", "wave": i, "pos": Vector2(spawn), "text": "Counterattack massing on the " + ["west", "south", "east"][i] + " approach", "until": elapsed + 3.2})
@@ -358,18 +362,23 @@ func _foothold_status() -> Dictionary:
 func _update_objectives(dt: float) -> void:
 	var status := _foothold_status()
 	var occupying: bool = status.friendly and not status.hostile
+	var contested: bool = status.friendly and status.hostile
 	if phase == Phase.ASSAULT:
 		if occupying:
 			capture = minf(CAPTURE, capture + dt)
-		elif not status.friendly and status.hostile:
+		elif contested:
+			pass
+		elif status.hostile:
 			capture = maxf(0.0, capture - dt * 0.5)
-		elif not status.friendly:
+		else:
 			capture = maxf(0.0, capture - dt * 0.25)
 		if capture >= CAPTURE:
 			phase = Phase.HOLD
 	elif phase == Phase.HOLD:
 		if occupying:
 			held = minf(HOLD_TIME, held + dt)
+		else:
+			held = 0.0
 		if held >= HOLD_TIME:
 			phase = Phase.WON
 

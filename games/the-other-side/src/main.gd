@@ -34,6 +34,10 @@ func _ready() -> void:
 	overlay_layer.layer = 5
 	add_child(overlay_layer)
 	_new_battle()
+	if screenshot_path != "" and not _valid_screenshot_path(screenshot_path):
+		printerr("[screenshot] invalid path %s: use a .png file without .. segments" % screenshot_path)
+		get_tree().quit(1)
+		return
 	if screenshot_path != "" and DisplayServer.get_name() == "headless":
 		printerr("[screenshot] cannot capture in headless mode; run without --headless")
 		get_tree().quit(1)
@@ -80,9 +84,10 @@ func _setup_input() -> void:
 	_bind(&"cursor_left", [KEY_LEFT], [JOY_BUTTON_DPAD_LEFT], [[JOY_AXIS_LEFT_X, -1.0]])
 	_bind(&"cursor_right", [KEY_RIGHT], [JOY_BUTTON_DPAD_RIGHT], [[JOY_AXIS_LEFT_X, 1.0]])
 
-func _bind(action: StringName, keys: Array, buttons: Array, axes: Array) -> void:
-	if not InputMap.has_action(action):
-		InputMap.add_action(action)
+func _bind(action: StringName, keys: Array[int], buttons: Array[int], axes: Array) -> void:
+	if InputMap.has_action(action):
+		return
+	InputMap.add_action(action)
 	InputMap.action_set_deadzone(action, 0.25)
 	for keycode in keys:
 		var key := InputEventKey.new()
@@ -266,6 +271,9 @@ func _restart() -> void:
 	last_selected = -1
 	cursor = Vector2i(6, 6)
 	cursor_visible = false
+	agent_timer = 0.0
+	status_timer = 0.0
+	playtest_elapsed = 0.0
 	_new_battle()
 
 func _fast_forward(seconds: float) -> void:
@@ -285,6 +293,11 @@ func _process(_delta: float) -> void:
 func _capture_after_draw() -> void:
 	await RenderingServer.frame_post_draw
 	_capture_screenshot()
+
+func _valid_screenshot_path(path: String) -> bool:
+	if path.get_extension().to_lower() != "png":
+		return false
+	return not path.replace("\\", "/").split("/", false).has("..")
 
 func _capture_screenshot() -> void:
 	var image := get_viewport().get_texture().get_image()
