@@ -135,6 +135,12 @@ opening board.
   `assets/kaykit/LICENSE.txt`. The three `traveler_*.png` / `warden_cloth.png`
   textures are palette-swapped derivatives of the pack's embedded palette
   atlases (cloth hues shifted to expedition orange and warden indigo).
+- `assets/gen/` - AI-generated painterly source images commissioned for this
+  game (no third-party content): `grass.png`, `sand.png`, `rock.jpg`,
+  `paving.jpg`, `gravel.jpg` tileable surface textures (world-planar mapped
+  with shader-side mirror tiling), `tree.png` plus its alpha-cropped derivative
+  `tree_alpha.png` for camera-facing billboard trees, and `train.png`, a
+  reference sheet for the procedural train rebuild (not loaded by the game).
 - `src/world_labels.gd` - 2D overlay for camera-projected squad banners,
   health bars, and destination numbers.
 - `src/main.gd` - programmatic InputMap, mouse/keyboard/gamepad control,

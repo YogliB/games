@@ -2,6 +2,12 @@ extends Node3D
 
 const Battle = preload("res://src/battle.gd")
 const TravelerSquad = preload("res://src/travelers.gd")
+const GRASS_TEX: Texture2D = preload("res://assets/gen/grass.png")
+const ROCK_TEX: Texture2D = preload("res://assets/gen/rock.jpg")
+const PAVING_TEX: Texture2D = preload("res://assets/gen/paving.jpg")
+const GRAVEL_TEX: Texture2D = preload("res://assets/gen/gravel.jpg")
+const TREE_TEX: Texture2D = preload("res://assets/gen/tree_alpha.png")
+const SAND_TEX: Texture2D = preload("res://assets/gen/sand.png")
 
 const TILE_M := 2.0
 const CAM_PITCH := 0.5333
@@ -70,6 +76,7 @@ var pan_offset := Vector2.ZERO
 var pan_target := Vector2.ZERO
 var drag_panning := false
 var drag_ground := Vector3.ZERO
+var tree_billboards: Array[MeshInstance3D] = []
 var squad_views := {}
 var selection_ring: MeshInstance3D
 var selection_disc: MeshInstance3D
@@ -175,6 +182,7 @@ func _init() -> void:
 func _ready() -> void:
 	_build_environment()
 	_build_water()
+	_build_sand_ring()
 	_build_terrain()
 	_build_tracks()
 	_build_gate()
@@ -321,7 +329,7 @@ func _build_environment() -> void:
 	var fill := DirectionalLight3D.new()
 	fill.name = "SkyFill"
 	fill.light_color = Color(0.48, 0.62, 0.76)
-	fill.light_energy = 0.42
+	fill.light_energy = 0.62
 	fill.shadow_enabled = false
 	fill.rotation_degrees = Vector3(-28.0, 132.0, 0.0)
 	add_child(fill)
@@ -336,6 +344,80 @@ func _build_water() -> void:
 	water.material_override = _water_material()
 	add_child(water)
 	_build_shore_foam()
+
+func _ground_material(tex: Texture2D, tint: Color, tex_scale: float) -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode specular_disabled, diffuse_burley;
+
+uniform sampler2D tex : repeat_disable, filter_linear_mipmap;
+uniform vec4 tint : source_color = vec4(1.0);
+uniform float tex_scale = 4.0;
+
+varying vec3 world_pos;
+
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+vec2 mirror_uv(vec2 uv) {
+	return abs(fract((uv + 1.0) * 0.5) * 2.0 - 1.0);
+}
+
+void fragment() {
+	vec2 uv = mirror_uv(world_pos.xz / tex_scale);
+	vec3 color = texture(tex, uv).rgb;
+	ALBEDO = color * tint.rgb;
+	ROUGHNESS = 0.92;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("tex", tex)
+	material.set_shader_parameter("tint", tint)
+	material.set_shader_parameter("tex_scale", tex_scale)
+	return material
+
+func _cliff_texture_material() -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """
+shader_type spatial;
+render_mode specular_disabled, diffuse_burley, vertex_lighting;
+
+uniform sampler2D tex : repeat_disable, filter_linear_mipmap;
+uniform float tex_scale = 5.0;
+
+varying vec3 world_pos;
+varying vec3 world_normal;
+
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+
+vec2 mirror_uv(vec2 uv) {
+	return abs(fract((uv + 1.0) * 0.5) * 2.0 - 1.0);
+}
+
+void fragment() {
+	vec3 n = abs(world_normal) + vec3(0.001);
+	n /= (n.x + n.y + n.z);
+	vec2 uv_x = mirror_uv(world_pos.zy / tex_scale);
+	vec2 uv_y = mirror_uv(world_pos.xz / tex_scale);
+	vec2 uv_z = mirror_uv(world_pos.xy / tex_scale);
+	vec3 cx = texture(tex, uv_x).rgb;
+	vec3 cy = texture(tex, uv_y).rgb;
+	vec3 cz = texture(tex, uv_z).rgb;
+	vec3 color = cx * n.x + cy * n.y + cz * n.z;
+	ALBEDO = color * COLOR.rgb * vec3(1.08, 0.97, 0.86);
+	ROUGHNESS = 0.95;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("tex", ROCK_TEX)
+	return material
 
 func _water_material() -> ShaderMaterial:
 	var shader := Shader.new()
@@ -365,6 +447,63 @@ void fragment() {
 
 func _terrain_present(tile: Vector2i) -> bool:
 	return battle.legal(tile) or tile in battle.rocks
+
+func _solid_tiles() -> Array:
+	var tiles: Array = []
+	for x in 9:
+		for y in 9:
+			var tile := Vector2i(x, y)
+			if battle.legal(tile) or tile in battle.rocks:
+				tiles.append(tile)
+	return tiles
+
+func _build_sand_ring() -> void:
+	var sand_mat := _ground_material(SAND_TEX, Color(0.86, 0.76, 0.62), 3.4)
+	var skirt := MeshInstance3D.new()
+	skirt.name = "SandSkirt"
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var width := 1.35
+	var drop := 0.72
+	var rows := 5
+	for tile: Vector2i in _solid_tiles():
+		if battle.height_at(Vector2(tile)) > 0.0:
+			continue
+		var center := world_position(Vector2(tile))
+		var top := center.y + 0.062
+		for edge in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
+			var neighbor: Vector2i = tile + edge
+			if battle.legal(neighbor) and battle.height_at(Vector2(neighbor)) <= 0.0:
+				continue
+			var outward := Vector2(edge)
+			var along := Vector2(-edge.y, edge.x)
+			var grid: Array = []
+			for r in range(rows + 1):
+				var t := float(r) / float(rows)
+				var row: Array = []
+				for side in [-1.0, 1.0]:
+					var spread := 1.0 + t * 0.22
+					var wobble := (_erosion_noise(Vector2(tile.x * 7 + side * 3 + edge.x * 5, tile.y * 11 + edge.y * 7)) - 0.5) * 0.22 * t
+					var lateral: Vector2 = along * side * TILE_M * 0.5 * spread
+					var out_off: Vector2 = outward * (TILE_M * 0.5 + width * t + wobble)
+					var p := Vector3(center.x + lateral.x + out_off.x, top - drop * t * t, center.z + lateral.y + out_off.y)
+					row.append(p)
+				grid.append(row)
+			for r in range(rows):
+				var a: Vector3 = grid[r][0]
+				var b: Vector3 = grid[r][1]
+				var c: Vector3 = grid[r + 1][0]
+				var d: Vector3 = grid[r + 1][1]
+				st.add_vertex(a)
+				st.add_vertex(c)
+				st.add_vertex(b)
+				st.add_vertex(b)
+				st.add_vertex(c)
+				st.add_vertex(d)
+	st.generate_normals()
+	skirt.mesh = st.commit()
+	skirt.material_override = sand_mat
+	add_child(skirt)
 
 func _build_shore_foam() -> void:
 	for x in Battle.SIZE:
@@ -396,12 +535,189 @@ func _build_terrain() -> void:
 			var top := battle.height_at(Vector2(tile)) * ELEVATION_M
 			var center_x := (float(x) - 4.0) * TILE_M
 			var center_z := (float(y) - 4.0) * TILE_M
-			var underside := top - 0.20
-			var column_height := underside - CLIFF_BOTTOM
-			var cliff_color := _tinted(CLIFF if (x + y) % 2 == 0 else CLIFF_DARK.lightened(0.08), tile, 0.32)
-			_box(terrain, Vector3(center_x, CLIFF_BOTTOM + column_height * 0.5, center_z), Vector3(TILE_M, column_height, TILE_M), cliff_color)
-			var top_color := _tile_top_color(tile)
-			_box(terrain, Vector3(center_x, top - 0.10, center_z), Vector3(TILE_M, 0.20, TILE_M), top_color)
+			_textured_top(terrain, tile, Vector3(center_x, top - 0.10, center_z))
+	_build_cliffs(terrain)
+	_build_boulders(terrain)
+
+func _erosion_noise(p: Vector2) -> float:
+	return sin(p.x * 2.17 + p.y * 1.71) * 0.5 + sin(p.x * 4.93 - p.y * 3.77) * 0.3 + sin(p.x * 9.31 + p.y * 7.13) * 0.2
+
+func _cliff_material() -> ShaderMaterial:
+	return _cliff_texture_material()
+
+func _build_cliffs(parent: Node3D) -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for x in Battle.SIZE:
+		for y in Battle.SIZE:
+			var tile := Vector2i(x, y)
+			if not _terrain_present(tile):
+				continue
+			var height := battle.height_at(Vector2(tile))
+			for edge_value in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var edge: Vector2i = edge_value
+				var neighbor := tile + edge
+				var exposed := true
+				var floor_y := CLIFF_BOTTOM - 0.45
+				if _terrain_present(neighbor):
+					var neighbor_height := battle.height_at(Vector2(neighbor))
+					if neighbor_height >= height:
+						exposed = false
+					else:
+						floor_y = neighbor_height * ELEVATION_M - 0.30
+				if exposed:
+					_emit_cliff_wall(surface, tile, edge, height * ELEVATION_M - 0.02, floor_y)
+	surface.generate_normals()
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = "Cliffs"
+	mesh_instance.mesh = surface.commit()
+	mesh_instance.material_override = _cliff_material()
+	parent.add_child(mesh_instance)
+
+func _emit_cliff_wall(surface: SurfaceTool, tile: Vector2i, edge: Vector2i, top_y: float, floor_y: float) -> void:
+	var center_x := (float(tile.x) - 4.0) * TILE_M
+	var center_z := (float(tile.y) - 4.0) * TILE_M
+	var outward := Vector2(float(edge.x), float(edge.y))
+	var along := Vector2(-outward.y, outward.x)
+	var edge_center := Vector2(center_x, center_z) + outward * (TILE_M * 0.5)
+	var drop := top_y - floor_y
+	var flare := clampf(drop * 0.42, 0.34, 1.15)
+	var horizontal_segments := 6
+	var vertical_segments := 4
+	var half := TILE_M * 0.5 + 0.16
+	var rows: Array = []
+	for v in vertical_segments + 1:
+		var t := float(v) / float(vertical_segments)
+		var row: Array = []
+		for h in horizontal_segments + 1:
+			var u := float(h) / float(horizontal_segments)
+			var lateral := (u - 0.5) * 2.0 * half
+			var base := edge_center + along * lateral
+			var push := flare * pow(t, 1.3)
+			var rough := _erosion_noise(base * 1.9) * 0.34 + _erosion_noise(base * 0.6) * 0.30
+			var pos := Vector3(base.x + outward.x * push, lerpf(top_y, floor_y, pow(t, 1.12)), base.y + outward.y * push)
+			if v > 0:
+				pos.x += outward.x * rough * minf(t * 1.6, 1.0)
+				pos.z += outward.y * rough * minf(t * 1.6, 1.0)
+				pos.x += along.x * rough * 0.35 * t
+				pos.z += along.y * rough * 0.35 * t
+				pos.y += _erosion_noise(base * 3.1) * 0.10 * t
+			row.append(pos)
+		rows.append(row)
+	var top_color := Color(1.04, 1.0, 0.96)
+	var bottom_color := Color(0.66, 0.62, 0.58)
+	for v in vertical_segments:
+		var t := (float(v) + 0.5) / float(vertical_segments)
+		var face_color := top_color.lerp(bottom_color, t)
+		var tint := _erosion_noise(Vector2(float(tile.x * 3 + v), float(tile.y * 5))) * 0.09
+		face_color = face_color.lightened(tint) if tint > 0.0 else face_color.darkened(-tint)
+		for h in horizontal_segments:
+			var a: Vector3 = rows[v][h]
+			var b: Vector3 = rows[v][h + 1]
+			var c: Vector3 = rows[v + 1][h]
+			var d: Vector3 = rows[v + 1][h + 1]
+			surface.set_color(face_color)
+			surface.add_vertex(a)
+			surface.set_color(face_color)
+			surface.add_vertex(c)
+			surface.set_color(face_color)
+			surface.add_vertex(b)
+			surface.set_color(face_color)
+			surface.add_vertex(b)
+			surface.set_color(face_color)
+			surface.add_vertex(c)
+			surface.set_color(face_color)
+			surface.add_vertex(d)
+
+func _build_boulders(parent: Node3D) -> void:
+	var placed := 0
+	for x in Battle.SIZE:
+		for y in Battle.SIZE:
+			var tile := Vector2i(x, y)
+			if not _terrain_present(tile):
+				continue
+			for edge_value in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var edge: Vector2i = edge_value
+				if _terrain_present(tile + edge):
+					continue
+				if battle.height_at(Vector2(tile)) > 0.5:
+					continue
+				var seed := tile.x * 71 + tile.y * 131 + edge.x * 17 + edge.y * 29
+				var roll := fposmod(sin(float(seed)) * 43758.5453, 1.0)
+				if roll < 0.42:
+					continue
+				var center_x := (float(tile.x) - 4.0) * TILE_M
+				var center_z := (float(tile.y) - 4.0) * TILE_M
+				var lateral := (fposmod(sin(float(seed) * 1.7) * 43758.5453, 1.0) - 0.5) * 1.5
+				var radius := 0.34 + roll * 0.35
+				var pos := Vector3(center_x + float(edge.x) * (1.15 + roll * 0.5), WATER_Y + radius * 0.18, center_z + float(edge.y) * (1.15 + roll * 0.5))
+				if edge.x == 0:
+					pos.x += lateral
+				else:
+					pos.z += lateral
+				_emit_boulder(parent, pos, radius, seed)
+				placed += 1
+
+func _emit_boulder(parent: Node3D, pos: Vector3, radius: float, seed: int) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.mesh = _boulder_mesh(radius, seed)
+	mesh_instance.position = pos
+	mesh_instance.rotation.y = float(seed % 31) * 0.2
+	var tint := fposmod(sin(float(seed) * 2.3) * 43758.5453, 1.0) * 0.2
+	mesh_instance.material_override = _ground_material(ROCK_TEX, Color(1.05 - tint, 1.0 - tint, 0.94 - tint), 1.4)
+	parent.add_child(mesh_instance)
+
+func _boulder_mesh(radius: float, seed: int) -> ArrayMesh:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lat_segments := 5
+	var lon_segments := 8
+	var grid: Array = []
+	for la in lat_segments + 1:
+		var phi := PI * float(la) / float(lat_segments)
+		var row: Array = []
+		for lo in lon_segments:
+			var theta := TAU * float(lo) / float(lon_segments)
+			var dir := Vector3(sin(phi) * cos(theta), cos(phi), sin(phi) * sin(theta))
+			var n := sin(dir.x * 5.1 + float(seed)) * 0.4 + sin(dir.y * 4.3 + dir.z * 3.7 + float(seed) * 0.7) * 0.6
+			var r := radius * (1.0 + n * 0.26)
+			var flat := 0.72 + sin(float(seed)) * 0.08
+			row.append(Vector3(dir.x * r, dir.y * r * flat, dir.z * r))
+		grid.append(row)
+	for la in lat_segments:
+		for lo in lon_segments:
+			var lo2 := (lo + 1) % lon_segments
+			var a: Vector3 = grid[la][lo]
+			var b: Vector3 = grid[la][lo2]
+			var c: Vector3 = grid[la + 1][lo]
+			var d: Vector3 = grid[la + 1][lo2]
+			if la > 0:
+				surface.add_vertex(a)
+				surface.add_vertex(c)
+				surface.add_vertex(b)
+			if la < lat_segments - 1:
+				surface.add_vertex(b)
+				surface.add_vertex(c)
+				surface.add_vertex(d)
+	surface.generate_normals()
+	return surface.commit()
+
+func _textured_top(parent: Node3D, tile: Vector2i, center: Vector3) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(TILE_M, 0.20, TILE_M)
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = center
+	var tint := _tile_top_color(tile)
+	var height := battle.height_at(Vector2(tile))
+	if tile in battle.rocks:
+		node.material_override = _ground_material(GRAVEL_TEX, tint, 3.2)
+	elif PAVED_TILES.has(tile):
+		node.material_override = _ground_material(PAVING_TEX, tint, 4.5)
+	else:
+		var scale := 3.6 + height * 0.3
+		node.material_override = _ground_material(GRASS_TEX, tint, scale)
+	parent.add_child(node)
 
 func _tile_top_color(tile: Vector2i) -> Color:
 	var base := GRASS_LOW
@@ -510,26 +826,46 @@ func _build_train() -> void:
 	var train := Node3D.new()
 	train.name = "AbandonedTrain"
 	add_child(train)
+	var roof_grey := Color(0.40, 0.36, 0.32)
+	var underbody := Color(0.10, 0.10, 0.11)
 	for logical_y in [2, 3, 4, 5, 6]:
 		var base := world_position(Vector2(4, logical_y))
 		var car := Node3D.new()
 		car.position = base
 		train.add_child(car)
-		_box(car, Vector3(0.0, 0.30, -0.55), Vector3(0.98, 0.20, 0.42), STEEL)
-		_box(car, Vector3(0.0, 0.30, 0.55), Vector3(0.98, 0.20, 0.42), STEEL)
+		_box(car, Vector3(0.0, 0.34, 0.0), Vector3(0.92, 0.22, 1.86), underbody)
+		for axle in [-0.58, 0.58]:
+			_box(car, Vector3(0.0, 0.26, axle), Vector3(0.98, 0.20, 0.44), STEEL.darkened(0.25))
+			for side in [-1.0, 1.0]:
+				for wheel in [-0.13, 0.13]:
+					_cylinder(car, Vector3(side * 0.49, 0.22, axle + wheel), 0.12, 0.08, STEEL.darkened(0.1), Vector3(0.0, 0.0, PI * 0.5), 12)
+		_box(car, Vector3(0.0, 0.80, 0.0), Vector3(1.20, 0.86, 1.98), MUSTARD)
+		_box(car, Vector3(0.0, 1.25, 0.0), Vector3(1.10, 0.16, 1.94), roof_grey)
+		_box(car, Vector3(0.0, 1.35, 0.0), Vector3(0.86, 0.08, 1.80), roof_grey.lightened(0.1))
+		for vent_z in [-0.52, 0.18, 0.66]:
+			_box(car, Vector3(0.0, 1.42, vent_z), Vector3(0.30, 0.045, 0.22), roof_grey.darkened(0.15))
+		_box(car, Vector3(-0.28, 1.44, -0.10), Vector3(0.22, 0.05, 0.30), roof_grey.darkened(0.05))
 		for side in [-1.0, 1.0]:
-			for axle in [-0.55, 0.55]:
-				_cylinder(car, Vector3(side * 0.49, 0.22, axle), 0.12, 0.08, STEEL, Vector3(0.0, 0.0, PI * 0.5), 12)
-		_box(car, Vector3(0.0, 0.77, 0.0), Vector3(1.20, 0.82, 1.98), MUSTARD)
-		_box(car, Vector3(0.0, 1.23, 0.0), Vector3(1.08, 0.18, 1.92), MUSTARD.lightened(0.12))
-		_box(car, Vector3(0.0, 1.34, 0.0), Vector3(0.82, 0.08, 1.78), MUSTARD.lightened(0.20))
-		for side in [-1.0, 1.0]:
-			_box(car, Vector3(side * 0.612, 0.89, 0.0), Vector3(0.025, 0.25, 1.56), WINDOW)
 			_box(car, Vector3(side * 0.614, 0.58, 0.0), Vector3(0.025, 0.11, 1.76), CREAM_STRIPE)
-			for end in [-0.86, 0.86]:
-				_box(car, Vector3(side * 0.616, 0.72, end), Vector3(0.025, 0.48, 0.16), CREAM_STRIPE.darkened(0.12))
-		_box(car, Vector3(0.0, 0.68, -0.98), Vector3(0.68, 0.28, 0.08), WINDOW)
-		_box(car, Vector3(0.0, 0.68, 0.98), Vector3(0.68, 0.28, 0.08), WINDOW)
+			for window_z in [-0.72, -0.36, 0.12, 0.60]:
+				_box(car, Vector3(side * 0.612, 0.92, window_z), Vector3(0.025, 0.28, 0.26), WINDOW)
+				_box(car, Vector3(side * 0.610, 0.92, window_z), Vector3(0.022, 0.34, 0.32), CREAM_STRIPE.darkened(0.28))
+			_box(car, Vector3(side * 0.612, 0.86, -0.12), Vector3(0.025, 0.62, 0.30), MUSTARD.darkened(0.09))
+			_box(car, Vector3(side * 0.616, 0.86, -0.12), Vector3(0.012, 0.58, 0.02), MUSTARD.darkened(0.3))
+			_box(car, Vector3(side * 0.612, 0.92, -0.12), Vector3(0.026, 0.22, 0.20), WINDOW)
+		var nose_z := 0.0
+		if logical_y == 2:
+			nose_z = -1.0
+		elif logical_y == 6:
+			nose_z = 1.0
+		if nose_z != 0.0:
+			_box(car, Vector3(0.0, 0.62, nose_z * 0.995), Vector3(1.10, 0.42, 0.10), MUSTARD.darkened(0.04))
+			_box(car, Vector3(0.0, 0.98, nose_z * 1.02), Vector3(1.02, 0.34, 0.06), WINDOW, Vector3(nose_z * -0.42, 0.0, 0.0))
+			_cylinder(car, Vector3(-0.32, 0.54, nose_z * 1.06), 0.055, 0.05, CREAM_STRIPE, Vector3(PI * 0.5, 0.0, 0.0), 12)
+			_cylinder(car, Vector3(0.32, 0.54, nose_z * 1.06), 0.055, 0.05, CREAM_STRIPE, Vector3(PI * 0.5, 0.0, 0.0), 12)
+		else:
+			_box(car, Vector3(0.0, 0.68, -0.985), Vector3(0.68, 0.26, 0.06), WINDOW)
+			_box(car, Vector3(0.0, 0.68, 0.985), Vector3(0.68, 0.26, 0.06), WINDOW)
 
 func _build_footbridge() -> void:
 	var bridge := Node3D.new()
@@ -602,6 +938,49 @@ func _build_platform_props() -> void:
 	_clock(Vector2(3.30, 4.50))
 	_sign(Vector2(3.1, 4.35), "PLATFORM")
 	_sign(Vector2(5.1, 3.15), "SIDING")
+	_crates(Vector2(3.45, 2.55))
+	_crates(Vector2(5.65, 4.45))
+	_crates(Vector2(2.65, 4.85))
+	_barrels(Vector2(4.35, 2.35))
+	_barrels(Vector2(3.05, 5.65))
+	_scatter_stones()
+
+
+func _crates(logical: Vector2) -> void:
+	var root := Node3D.new()
+	root.position = world_position(logical)
+	root.rotation.y = fposmod(logical.x * 13.7 + logical.y * 7.1, TAU)
+	add_child(root)
+	_box(root, Vector3(0.0, 0.14, 0.0), Vector3(0.30, 0.28, 0.30), WOOD.lightened(0.12))
+	_box(root, Vector3(0.20, 0.11, 0.14), Vector3(0.24, 0.22, 0.24), WOOD.lightened(0.04))
+	_box(root, Vector3(0.02, 0.35, 0.02), Vector3(0.22, 0.20, 0.22), WOOD.lightened(0.20))
+
+func _barrels(logical: Vector2) -> void:
+	var root := Node3D.new()
+	root.position = world_position(logical)
+	add_child(root)
+	_cylinder(root, Vector3(0.0, 0.19, 0.0), 0.13, 0.38, WOOD.darkened(0.05), Vector3.ZERO, 12)
+	_cylinder(root, Vector3(0.24, 0.16, 0.08), 0.11, 0.32, WOOD.lightened(0.06), Vector3.ZERO, 12)
+
+func _scatter_stones() -> void:
+	var seed := 0
+	for x in 9:
+		for y in 9:
+			var tile := Vector2i(x, y)
+			if not battle.legal(tile) or PAVED_TILES.has(tile) or tile in battle.rocks:
+				continue
+			var roll := fposmod(sin(float(x * 31 + y * 57)) * 43758.5453, 1.0)
+			if roll > 0.30:
+				continue
+			seed += 1
+			var jx := (fposmod(float(seed) * 0.613, 1.0) - 0.5) * 1.2
+			var jz := (fposmod(float(seed) * 0.377, 1.0) - 0.5) * 1.2
+			var base := world_position(Vector2(tile))
+			base.x += jx
+			base.z += jz
+			base.y += 0.05
+			var s := 0.07 + fposmod(float(seed) * 0.491, 1.0) * 0.09
+			_sphere(self, base, s, Color(0.62, 0.58, 0.52), Vector3(1.25, 0.6, 1.0))
 
 func _shelter(logical: Vector2, angle: float) -> void:
 	var root := Node3D.new()
@@ -671,13 +1050,26 @@ func _build_vegetation() -> void:
 		_sphere(self, base + Vector3(0.0, 0.10, 0.0), 0.28, CLIFF_DARK, Vector3(1.3, 0.55, 0.9))
 
 func _tree(logical: Vector2) -> void:
-	var root := Node3D.new()
-	root.position = world_position(logical)
-	root.rotation.y = fposmod(logical.x * 3.7 + logical.y, TAU)
-	add_child(root)
-	_cylinder(root, Vector3(0.10, 0.38, 0.0), 0.042, 0.82, TRUNK, Vector3(0.0, 0.0, -0.38), 8)
-	_sphere(root, Vector3(0.38, 0.84, 0.02), 0.32, LEAF, Vector3(2.05, 0.38, 0.78))
-	_sphere(root, Vector3(0.10, 0.72, -0.08), 0.22, LEAF_LIGHT, Vector3(1.55, 0.34, 0.62))
+	var height := 2.35 + fposmod(logical.x * 7.3 + logical.y * 3.1, 1.0) * 0.5
+	var width := height * 1.277
+	var quad := MeshInstance3D.new()
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(width, height)
+	quad.mesh = mesh
+	var base := world_position(logical)
+	quad.position = base + Vector3(0.0, height * 0.5 - 0.06, 0.0)
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = TREE_TEX
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	material.alpha_scissor_threshold = 0.45
+	material.roughness = 0.9
+	material.metallic = 0.0
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = Color(0.88, 0.90, 0.84)
+	quad.material_override = material
+	quad.scale.x = -1.0 if fposmod(logical.x * 5.1 + logical.y * 9.7, 1.0) < 0.5 else 1.0
+	add_child(quad)
+	tree_billboards.append(quad)
 
 func _grass_tuft(logical: Vector2) -> void:
 	var base := world_position(logical)
@@ -815,6 +1207,8 @@ func _process(delta: float) -> void:
 	zoom = lerpf(zoom, zoom_target, ease)
 	pan_offset = pan_offset.lerp(pan_target, ease)
 	_update_camera_transform()
+	for tree in tree_billboards:
+		tree.rotation.y = cam_yaw
 	_update_gate_state()
 	_update_station_state()
 	_update_squads()
