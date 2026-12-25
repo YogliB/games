@@ -3,7 +3,7 @@ extends RefCounted
 const ROAD := 5.9
 const LAPS := 3
 const TOP_SPEED := 27.0
-const STEP := 1.0 / 120.0
+const STEP := 1.0 / 60.0
 const PAINT := ["ffd351", "ef755b", "56c1b4", "a88deb", "e99458", "b8d389"]
 const LANDMARKS := [Vector2(416,509), Vector2(610,476), Vector2(711,536), Vector2(809,496), Vector2(868,383), Vector2(1001,344), Vector2(1029,219), Vector2(910,119), Vector2(742,110), Vector2(580,160), Vector2(418,107), Vector2(301,145), Vector2(260,255), Vector2(134,301), Vector2(117,432), Vector2(232,517)]
 
