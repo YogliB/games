@@ -16,19 +16,19 @@
   const STREAK_INTERVAL = 5;
 
   const COLORS = {
-    field: "#14193a",
-    lane: "#1d2450",
     keyline: "#f3ecd8",
-    shadow: "#080b1f",
     gate: "#7a4fd1",
     open: "#2fc7a0",
-    player: "#ffb84d",
+    player: "#ffc43d",
     danger: "#e5584f",
     ink: "#10152e",
     paper: "#f6ead1",
     lavender: "#c5a6f4",
-    blue: "#5867a8",
-    teal: "#24626d"
+    teal: "#24626d",
+    orange: "#ee783f",
+    road: "#343253",
+    roadLight: "#44405f",
+    cockpit: "#66c7d0"
   };
 
   const params = new URLSearchParams(location.search);
@@ -51,6 +51,7 @@
       phase,
       lane: 1,
       playerX: 1,
+      travel: 0,
       gates: [],
       nextGateY: -0.2,
       score: 0,
@@ -121,6 +122,7 @@
 
     state.playerX += (state.lane - state.playerX) * Math.min(1, PLAYER_SLIDE * STEP_SECONDS);
     const dy = scrollSpeed() * STEP_SECONDS;
+    state.travel += dy;
     state.gates.forEach(g => { g.y += dy; });
     state.nextGateY += dy;
 
@@ -179,6 +181,21 @@
     ctx.stroke();
   }
 
+  function polygon(points, fill, outline = true) {
+    ctx.beginPath();
+    points.forEach(([x, y], i) => {
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (!outline) return;
+    ctx.strokeStyle = COLORS.ink;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
   function circle(x, y, radius, fill, outline = true) {
     ctx.beginPath();
     ctx.arc(x, y, radius, 0, Math.PI * 2);
@@ -218,23 +235,41 @@
   function drawBackground(fx, fw, laneW) {
     ctx.fillStyle = COLORS.ink;
     ctx.fillRect(0, 0, width, height);
-    ctx.fillStyle = COLORS.blue;
+    ctx.fillStyle = COLORS.road;
     ctx.fillRect(fx, 0, fw, height);
 
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const offset = reducedMotion ? 0 : (state.travel * height) % 120;
     for (let i = 0; i < LANES; i++) {
-      ctx.fillStyle = i % 2 ? "#35497c" : "#3e558b";
+      ctx.fillStyle = i % 2 ? COLORS.road : COLORS.roadLight;
       ctx.fillRect(fx + i * laneW + 2, 0, laneW - 4, height);
-      for (let y = -24; y < height; y += 84) {
-        line(fx + i * laneW + 8, y + 60, fx + (i + 1) * laneW - 8, y + 42, "#52659a", 2);
+      for (let y = -120 + offset; y < height; y += 120) {
+        line(fx + i * laneW + laneW * 0.18, y, fx + i * laneW + laneW * 0.18, y + 48, "#77708c", 1);
+        line(fx + i * laneW + laneW * 0.72, y + 28, fx + i * laneW + laneW * 0.72, y + 96, "#292943", 2);
+        line(fx + i * laneW + laneW * 0.79, y + 42, fx + i * laneW + laneW * 0.79, y + 80, "#605b78", 1);
+        line(fx + i * laneW + laneW * 0.2, y + 67, fx + i * laneW + laneW * 0.32, y + 105, COLORS.ink, 1);
+        line(fx + i * laneW + laneW * 0.24, y + 80, fx + i * laneW + laneW * 0.32, y + 105, COLORS.ink, 2);
+      }
+      ctx.fillStyle = "#282741";
+      for (let y = -12 + offset % 12; y < height; y += 12) {
+        const x = fx + i * laneW + laneW * 0.88;
+        ctx.fillRect(x, y, 2, 2);
+        ctx.fillRect(x + 5, y + 6, 2, 2);
       }
     }
     for (let i = 1; i < LANES; i++) {
       line(fx + i * laneW, 0, fx + i * laneW, height, COLORS.ink, 3);
-      line(fx + i * laneW + 3, 0, fx + i * laneW + 3, height, "#6b79ac", 1);
+      for (let y = -120 + offset; y < height; y += 120) {
+        line(fx + i * laneW, y, fx + i * laneW, y + 44, COLORS.player, 2);
+      }
     }
-    for (let y = 110; y < height; y += 22) {
-      circle(fx + 9, y, 1.5, COLORS.lavender, false);
-      circle(fx + fw - 9, y + 10, 1.5, COLORS.lavender, false);
+    for (let y = -30 + offset % 30; y < height; y += 30) {
+      polygon([[fx + 3, y], [fx + 12, y + 10], [fx + 12, y + 18], [fx + 3, y + 8]], COLORS.player, false);
+      polygon([[fx + fw - 3, y], [fx + fw - 12, y + 10], [fx + fw - 12, y + 18], [fx + fw - 3, y + 8]], COLORS.player, false);
+    }
+    for (let y = 100; y < height; y += 18) {
+      circle(fx + 16, y, 1.2, COLORS.lavender, false);
+      circle(fx + fw - 16, y + 9, 1.2, COLORS.lavender, false);
     }
     ctx.strokeStyle = COLORS.ink;
     ctx.lineWidth = 6;
@@ -259,35 +294,44 @@
         outlinedRect(x, gy, w, gh, hit ? COLORS.danger : COLORS.gate);
         ctx.fillStyle = hit ? "#ffb8a0" : COLORS.lavender;
         ctx.fillRect(x + 5, gy + 5, Math.max(0, w - 10), Math.max(2, gh * 0.2));
+        for (let stripe = 0; stripe < 3; stripe++) {
+          const sx = x + 7 + stripe * 7;
+          if (sx + 4 < x + w - 5) line(sx, gy + gh - 9, sx + 4, gy + gh - 14, COLORS.paper, 1);
+        }
         line(x + 8, gy + gh - 7, x + w - 8, gy + gh - 7, COLORS.ink, 2);
         text("×", x + w / 2, gy + gh * 0.8, Math.max(12, Math.min(26, gh * 0.8)), COLORS.ink, w - 8);
       }
     }
   }
 
-  function drawTraveler(px, py, size) {
-    ctx.beginPath();
-    ctx.moveTo(px, py - size * 0.8);
-    ctx.lineTo(px + size * 0.9, py + size);
-    ctx.lineTo(px, py + size * 0.65);
-    ctx.lineTo(px - size * 0.9, py + size);
-    ctx.closePath();
-    ctx.fillStyle = state.phase === "over" ? COLORS.danger : COLORS.player;
-    ctx.fill();
-    ctx.strokeStyle = COLORS.ink;
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    circle(px, py - size * 0.35, size * 0.46, COLORS.paper);
-    ctx.fillStyle = COLORS.teal;
-    ctx.fillRect(px - size * 0.32, py - size * 0.43, size * 0.64, size * 0.18);
-    line(px - size * 0.35, py + size * 0.46, px + size * 0.35, py + size * 0.46, COLORS.ink, 2);
+  function drawStarship(px, py, size) {
+    const point = (x, y) => [px + x * size, py + y * size];
+    const hull = state.phase === "over" ? COLORS.danger : COLORS.player;
+
+    if (state.phase === "playing") {
+      polygon([point(-0.49, 0.63), point(-0.31, 1.23), point(-0.14, 0.63)], COLORS.orange);
+      polygon([point(0.14, 0.63), point(0.31, 1.23), point(0.49, 0.63)], COLORS.orange);
+      line(px - size * 0.31, py + size * 0.75, px - size * 0.31, py + size * 1.05, COLORS.paper, 2);
+      line(px + size * 0.31, py + size * 0.75, px + size * 0.31, py + size * 1.05, COLORS.paper, 2);
+    }
+    polygon([point(-0.08, -0.33), point(-0.89, 0.25), point(-1, 0.83), point(-0.35, 0.55), point(0.35, 0.55), point(1, 0.83), point(0.89, 0.25), point(0.08, -0.33)], COLORS.orange);
+    polygon([point(-0.35, 0.78), point(-0.39, 0.48), point(0.39, 0.48), point(0.35, 0.78)], COLORS.ink);
+    polygon([point(0, -1), point(-0.28, -0.66), point(-0.39, 0.45), point(-0.29, 0.68), point(0.29, 0.68), point(0.39, 0.45), point(0.28, -0.66)], hull);
+    polygon([point(0, -0.64), point(-0.2, -0.37), point(-0.18, 0.08), point(0.18, 0.08), point(0.2, -0.37)], COLORS.cockpit);
+    line(px - size * 0.12, py - size * 0.35, px, py - size * 0.52, COLORS.paper, 2);
+    line(px - size * 0.19, py + size * 0.23, px + size * 0.19, py + size * 0.23, COLORS.ink, 2);
+    line(px - size * 0.7, py + size * 0.47, px - size * 0.46, py + size * 0.31, COLORS.paper, 2);
+    line(px + size * 0.7, py + size * 0.47, px + size * 0.46, py + size * 0.31, COLORS.paper, 2);
+    circle(px - size * 0.23, py + size * 0.58, size * 0.07, COLORS.paper, false);
+    circle(px + size * 0.23, py + size * 0.58, size * 0.07, COLORS.paper, false);
   }
 
   function drawHud() {
-    outlinedRect(12, 12, 106, 57, COLORS.paper);
-    text("GATES", 65, 29, 11, COLORS.ink, 96);
+    outlinedRect(12, 12, 106, 57, COLORS.ink);
+    line(16, 16, 114, 16, COLORS.paper, 2);
+    text("GATES", 65, 29, 11, COLORS.paper, 96);
     const scoreSize = state.feedbackTime > 0 ? 32 : 28;
-    text(String(state.score), 65, 59, scoreSize, COLORS.ink, 96);
+    text(String(state.score), 65, 59, scoreSize, COLORS.player, 96);
     text(`BEST ${best}`, 65, 88, 12, COLORS.paper, 105);
 
     const speedButton = speedButtonRect();
@@ -347,8 +391,8 @@
     for (const gate of state.gates) drawGate(gate, fx, laneW);
     const px = fx + (state.playerX + 0.5) * laneW;
     const py = PLAYER_Y * height;
-    const size = laneW * 0.22;
-    drawTraveler(px, py, size);
+    const size = Math.min(laneW * 0.3, height * 0.055);
+    drawStarship(px, py, size);
     ctx.restore();
 
     drawHud();

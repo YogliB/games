@@ -2,7 +2,7 @@ name: Deploy web games to Pages
 
 on:
   push:
-    branches: [master]
+    branches: [main]
     paths: ["games/crossing-dash/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 

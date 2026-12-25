@@ -1,11 +1,10 @@
 # Crossing Dash
 
-POC web arcade game in the *There Comes a Time* universe. A traveler runs
-a line of crossings; each gate holds only one lane open. Slip through the
-open lane, chain gates for a streak, and survive as the line speeds up.
-Pure arcade, with code-drawn comic panels, ink outlines, flat colors and
-hard shadows inspired by the universe's waystation art. No assets, no
-build step.
+POC web arcade game in the *There Comes a Time* universe. Pilot a starship
+through a line of crossings; each gate holds only one lane open. Slip
+through the open lane, chain gates for a streak, and survive as the line
+speeds up. Pure arcade, with code-drawn racing-comic panels, ink outlines,
+speed lines and flat colors. No assets, no build step.
 
 ## Run
 
