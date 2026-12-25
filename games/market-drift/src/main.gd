@@ -3,7 +3,6 @@ extends Node3D
 const Circuit = preload("res://circuit.gd")
 const Scenery = preload("res://scenery.gd")
 const RaceHud = preload("res://hud.gd")
-const FRAME_STEP := 1.0/120.0
 const FUME_LIMIT := 24
 var route := Circuit.new()
 var scenery: Scenery
@@ -22,7 +21,7 @@ var shot := ""
 var capture_time := 2.8
 var capture_pending := false
 var touch_seen := false
-var pad_start := false
+var wants_start := false
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -86,9 +85,8 @@ func _reset() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if hud == null:
 		return
-	if event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode == KEY_R or ((not running or route.player.place > 0) and event.physical_keycode in [KEY_ENTER,KEY_UP,KEY_W,KEY_SPACE]):
-			_reset()
+	if not event.is_echo() and event.is_action_pressed("race_restart"):
+		_reset()
 	if event is InputEventScreenTouch:
 		hud.touch = true
 		touch_seen = true
@@ -105,27 +103,20 @@ func _unhandled_input(event: InputEvent) -> void:
 func _input_sample() -> Vector4:
 	if pilot:
 		return route.pilot()
-	var left := Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A) or pressed.values().has("<")
-	var right := Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D) or pressed.values().has(">")
-	var throttle := float(Input.is_physical_key_pressed(KEY_UP) or Input.is_physical_key_pressed(KEY_W) or pressed.values().has("GAS"))
-	var brake := float(Input.is_physical_key_pressed(KEY_DOWN) or Input.is_physical_key_pressed(KEY_S) or pressed.values().has("BRAKE"))
-	var drift := Input.is_physical_key_pressed(KEY_SPACE) or pressed.values().has("DRIFT")
-	var steer := float(right)-float(left)
-	var controllers := Input.get_connected_joypads()
-	if not controllers.is_empty():
-		var pad := controllers[0]
-		var stick := Input.get_joy_axis(pad,JOY_AXIS_LEFT_X)
-		if absf(stick) > .16:
-			steer += stick
-		steer += float(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_RIGHT))-float(Input.is_joy_button_pressed(pad,JOY_BUTTON_DPAD_LEFT))
-		throttle = maxf(throttle,Input.get_joy_axis(pad,JOY_AXIS_TRIGGER_RIGHT))
-		brake = maxf(brake,Input.get_joy_axis(pad,JOY_AXIS_TRIGGER_LEFT))
-		drift = drift or Input.is_joy_button_pressed(pad,JOY_BUTTON_X) or Input.is_joy_button_pressed(pad,JOY_BUTTON_B)
-		var start_or_gas := Input.is_joy_button_pressed(pad,JOY_BUTTON_START) or throttle > .35
-		if start_or_gas and not pad_start and (not running or route.player.place > 0):
-			_reset()
-		pad_start = start_or_gas
+	var steer := Input.get_axis("race_left", "race_right")
+	steer += float(pressed.values().has(">")) - float(pressed.values().has("<"))
+	var throttle := maxf(Input.get_action_strength("race_gas"), float(pressed.values().has("GAS")))
+	var brake := maxf(Input.get_action_strength("race_brake"), float(pressed.values().has("BRAKE")))
+	var drift := Input.is_action_pressed("race_drift") or pressed.values().has("DRIFT")
+	var start_or_gas := Input.is_action_pressed("race_start") or throttle > .35
+	if start_or_gas and not wants_start and (not running or route.player.place > 0):
+		_reset()
+	wants_start = start_or_gas
 	return Vector4(throttle,brake,clampf(steer,-1,1),float(drift))
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		pressed.clear()
 
 func _physics_process(dt: float) -> void:
 	if hud == null:
@@ -135,7 +126,7 @@ func _physics_process(dt: float) -> void:
 		route.advance(controls,dt)
 		_update_smoke(dt)
 	_place_cars()
-	if capture_pending and route.elapsed >= capture_time:
+	if capture_pending and (route.elapsed >= capture_time or route.player.place > 0):
 		capture_pending = false
 		_save_frame.call_deferred()
 
@@ -206,14 +197,14 @@ func _run_playtest() -> void:
 	var position_changed := false
 	var initial_position := route.position()
 	var tick_count := 0
-	for i in 120 * 90:
-		route.advance(route.pilot(),FRAME_STEP)
+	for i in int(90.0 / Circuit.STEP):
+		route.advance(route.pilot())
 		tick_count += 1
 		if route.lap() < recorded_lap:
 			passed = false
 		recorded_lap = route.lap()
 		position_changed = position_changed or route.position() != initial_position
-		if i%600 == 0 or route.player.place > 0:
+		if i % int(5.0 / Circuit.STEP) == 0 or route.player.place > 0:
 			print("market-drift ",JSON.stringify(route.result()))
 		if route.player.place > 0:
 			break
