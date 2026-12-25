@@ -39,7 +39,7 @@ On Linux, use the software-rendering fallback when no display GL context is
 available:
 
 ```bash
-xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --rendering-method gl_compatibility --path games/the-other-side -- --screenshot /tmp/side.png
+xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --path games/the-other-side -- --screenshot /tmp/side.png
 ```
 
 All game arguments go after `--`.

@@ -45,6 +45,8 @@
   let speedIndex = Math.max(0, SPEED_STEPS.indexOf(startSpeed));
   let best = Number(localStorage.getItem("crossing-dash-best")) || 0;
   let playtestElapsed = 0;
+  let playtestGates = 0;
+  let playtestLosses = 0;
 
   function newState(phase) {
     return {
@@ -136,6 +138,7 @@
         gate.passed = true;
         state.score += 1;
         state.streak += 1;
+        if (playtestSeconds > 0) playtestGates += 1;
         state.feedbackTime = FEEDBACK_SECONDS;
         gate.clearTime = FEEDBACK_SECONDS;
       }
@@ -441,8 +444,15 @@
 
   window.addEventListener("resize", resize);
 
-  function reportPlaytest() {
-    window.playtest = { score: state.score, phase: state.phase, seconds: Math.round(playtestElapsed) };
+  function reportPlaytest(done = false) {
+    window.playtest = {
+      score: state.score,
+      phase: state.phase,
+      seconds: Math.round(playtestElapsed),
+      gates: playtestGates,
+      losses: playtestLosses,
+      done
+    };
     console.log("playtest", JSON.stringify(window.playtest));
   }
 
@@ -458,15 +468,19 @@
       accumulator -= STEP_SECONDS;
       if (playtestSeconds) {
         playtestElapsed += STEP_SECONDS;
-        if (state.phase === "over") startRun();
-        if (playtestElapsed - lastReport >= 1) {
-          lastReport = playtestElapsed;
-          reportPlaytest();
+        if (state.phase === "over") {
+          playtestLosses += 1;
+          startRun();
         }
-        if (playtestElapsed >= playtestSeconds) {
-          reportPlaytest();
+        if (playtestElapsed + 1e-9 >= playtestSeconds) {
+          reportPlaytest(true);
           draw();
           return;
+        }
+        const elapsedSeconds = Math.floor(playtestElapsed + 1e-9);
+        if (elapsedSeconds > lastReport) {
+          lastReport = elapsedSeconds;
+          reportPlaytest();
         }
       }
     }

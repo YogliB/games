@@ -6,10 +6,11 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync(path.join(__dirname, "..", "game.js"), "utf8");
 
-function game({ lanes = [], best = 0, reducedMotion = false } = {}) {
+function game({ lanes = [], best = 0, reducedMotion = false, search = "" } = {}) {
   const labels = [];
   const colors = [];
   const translations = [];
+  const logs = [];
   const storage = new Map([["crossing-dash-best", String(best)]]);
   const listeners = {};
   const context = {
@@ -40,7 +41,8 @@ function game({ lanes = [], best = 0, reducedMotion = false } = {}) {
   const sandbox = {
     Math: math,
     URLSearchParams,
-    location: { search: "" },
+    location: { search },
+    console: { log(...args) { logs.push(args); } },
     document: { getElementById() { return canvas; } },
     localStorage: {
       getItem(key) { return storage.get(key); },
@@ -75,7 +77,8 @@ function game({ lanes = [], best = 0, reducedMotion = false } = {}) {
   }
 
   return {
-    labels, colors, translations, storage, frame, advanceUntil,
+    labels, colors, translations, storage, logs, frame, advanceUntil,
+    get playtest() { return sandbox.window.playtest; },
     start() { listeners.keydown({ key: " ", preventDefault() {} }); }
   };
 }
@@ -109,4 +112,15 @@ test("collision highlights the lane and celebrates only a new best", () => {
   tied.advanceUntil("Gate closed");
   assert.ok(!tied.labels.includes("NEW PERSONAL BEST!"));
   assert.equal(tied.translations.length, 0);
+});
+
+test("agent playtest navigates changing lanes and reports its outcome", () => {
+  const lanes = Array.from({ length: 100 }, (_, i) => i % 3);
+  const run = game({ lanes, search: "?playtest=20&speed=8" });
+  for (let i = 0; i < 200 && !run.playtest?.done; i++) run.frame();
+  assert.equal(run.playtest?.done, true);
+  assert.equal(run.playtest.seconds, 20);
+  assert.ok(run.playtest.gates >= 15);
+  assert.equal(run.playtest.losses, 0);
+  assert.equal(run.logs.length, 20);
 });

@@ -8,17 +8,17 @@ code (no assets).
 
 ## Run
 
-Requires Godot 4.8 (`Godot.app` on this machine).
+Requires Godot 4.8 as `godot` in `PATH`. From the repository root:
 
 ```bash
 # Play (opens a window)
-/Users/yboaronben/Apps/Godot.app/Contents/MacOS/Godot --path games/brick-breaker
+godot --path games/brick-breaker
 
 # Headless check - must start and tick with no script errors
 godot --headless --path games/brick-breaker -- --playtest 15
 
 # Autopilot - watch the agent play
-/Users/yboaronben/Apps/Godot.app/Contents/MacOS/Godot --path games/brick-breaker -- --agent
+godot --path games/brick-breaker -- --agent
 
 # Timed playtest - implies --agent, prints status once per second, exits
 godot --headless --path games/brick-breaker -- --playtest 60
@@ -26,10 +26,16 @@ godot --headless --path games/brick-breaker -- --playtest 60
 # Screenshot - writes one frame as PNG, then quits (needs a real display,
 # does NOT work with --headless). With --agent it captures gameplay;
 # without, the title screen.
-/Users/yboaronben/Apps/Godot.app/Contents/MacOS/Godot --path games/brick-breaker -- --screenshot /tmp/shot.png
+godot --path games/brick-breaker -- --screenshot /tmp/shot.png
 ```
 
 All game arguments go after `--` (Godot's own args stay before it).
+
+On Linux without a display GL context, use software rendering:
+
+```bash
+xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --audio-driver Dummy --rendering-method gl_compatibility --path games/brick-breaker -- --agent --screenshot /tmp/brick.png
+```
 
 ## Controls
 

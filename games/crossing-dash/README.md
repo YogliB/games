@@ -39,6 +39,9 @@ brief collision shake respects the device's reduced-motion preference.
 - `?agent&speed=8` — start at a given speed multiplier.
 - `?playtest=15` — autopilot for 15 simulated seconds, logs status once
   per second to the console and exposes the result on `window.playtest`.
+  `done` marks completion, `gates` counts all cleared gates, and `losses`
+  counts failed runs (the autopilot automatically restarts). `score` is the
+  score in the current run.
 
 ## Structure
 
@@ -46,6 +49,7 @@ Single `index.html` with `game.js` and `style.css`. Fixed-step simulation
 (`STEP_SECONDS`) so speed multiplier runs extra steps rather than larger
 ones.
 
-Run the feedback checks with `node --test games/crossing-dash/tests`.
+Run the headless agent playtest and feedback checks with
+`node --test games/crossing-dash/tests`.
 For a headless capture, serve the game and run
 `google-chrome --headless --disable-gpu --screenshot=shot.png --window-size=390,780 'http://localhost:8000/?agent'`.
