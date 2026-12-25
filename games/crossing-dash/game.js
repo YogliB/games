@@ -12,6 +12,8 @@
   const SWIPE_DISTANCE = 30;
   const BUTTON_SIZE = 56;
   const AGENT_LOOKAHEAD = 0.5;
+  const FEEDBACK_SECONDS = 0.7;
+  const STREAK_INTERVAL = 5;
 
   const COLORS = {
     field: "#14193a",
@@ -48,7 +50,9 @@
       nextGateY: -0.2,
       score: 0,
       streak: 0,
-      flash: 0
+      feedbackTime: 0,
+      flash: 0,
+      newBest: false
     };
   }
 
@@ -64,7 +68,9 @@
     state.gates.push({
       y: state.nextGateY,
       open: Math.floor(Math.random() * LANES),
-      passed: false
+      passed: false,
+      clearTime: 0,
+      hitLane: null
     });
     state.nextGateY -= GATE_SPACING;
   }
@@ -74,10 +80,13 @@
     for (let i = 0; i < 4; i++) spawnGate();
   }
 
-  function endRun() {
+  function endRun(gate) {
     state.phase = "over";
     state.flash = 1;
+    state.feedbackTime = 0;
+    gate.hitLane = state.lane;
     if (state.score > best) {
+      state.newBest = true;
       best = state.score;
       localStorage.setItem("crossing-dash-best", String(best));
     }
@@ -100,6 +109,8 @@
   }
 
   function step() {
+    state.feedbackTime = Math.max(0, state.feedbackTime - STEP_SECONDS);
+    state.gates.forEach(g => { g.clearTime = Math.max(0, g.clearTime - STEP_SECONDS); });
     if (state.phase === "over") {
       state.flash = Math.max(0, state.flash - STEP_SECONDS * 2);
       return;
@@ -115,13 +126,15 @@
     for (const gate of state.gates) {
       const crossing = gate.y + GATE_HEIGHT > PLAYER_Y && gate.y < PLAYER_Y;
       if (crossing && !gate.passed && state.lane !== gate.open) {
-        endRun();
+        endRun(gate);
         return;
       }
       if (!gate.passed && gate.y > PLAYER_Y) {
         gate.passed = true;
         state.score += 1;
         state.streak += 1;
+        state.feedbackTime = FEEDBACK_SECONDS;
+        gate.clearTime = FEEDBACK_SECONDS;
       }
     }
     state.gates = state.gates.filter(g => g.y < 1.2);
@@ -180,12 +193,20 @@
     ctx.lineWidth = 1;
     ctx.strokeRect(fx, 0, fw, height);
 
+    ctx.save();
+    if (state.flash > 0 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      ctx.translate(Math.sin(state.flash * 45) * state.flash * 6, 0);
+    }
     for (const gate of state.gates) {
       const gy = gate.y * height;
       const gh = GATE_HEIGHT * height;
       for (let i = 0; i < LANES; i++) {
         const isOpen = i === gate.open;
-        if (isOpen) {
+        if (i === gate.hitLane) {
+          outlinedRect(fx + i * laneW + 6, gy, laneW - 12, gh, COLORS.danger);
+        } else if (isOpen && gate.clearTime > 0) {
+          outlinedRect(fx + i * laneW + 6, gy, laneW - 12, gh, COLORS.open);
+        } else if (isOpen) {
           ctx.strokeStyle = COLORS.open;
           ctx.lineWidth = 3;
           ctx.strokeRect(fx + i * laneW + 6, gy, laneW - 12, gh);
@@ -215,9 +236,16 @@
     ctx.strokeStyle = COLORS.keyline;
     ctx.lineWidth = 2;
     ctx.stroke();
+    ctx.restore();
 
-    text(String(state.score), width / 2, 56, 44);
+    const scoreSize = state.feedbackTime > 0 ? 50 : 44;
+    text(String(state.score), width / 2, 56, scoreSize);
     text(`BEST ${best}`, width / 2, 80, 14);
+    if (state.phase === "playing" && state.feedbackTime > 0) {
+      const milestone = state.streak % STREAK_INTERVAL === 0;
+      const label = milestone ? `${state.streak} GATES!` : "NICE! +1";
+      text(label, width / 2, Math.max(110, height * 0.25), 22, milestone ? COLORS.player : COLORS.open);
+    }
 
     const speedButton = speedButtonRect();
     outlinedRect(speedButton.x, speedButton.y, speedButton.w, speedButton.h, COLORS.lane);
@@ -229,6 +257,7 @@
       const title = state.phase === "over" ? "Gate closed" : "Crossing Dash";
       text(title, width / 2, height * 0.4, Math.min(44, width / 9));
       if (state.phase === "over") text(`Score ${state.score}`, width / 2, height * 0.4 + 40, 22);
+      if (state.newBest) text("NEW PERSONAL BEST!", width / 2, height * 0.4 - 40, 18, COLORS.player);
       text("Tap or press Space to run", width / 2, height * 0.4 + 80, 18, COLORS.player);
       text("Tap sides or swipe to change lane", width / 2, height * 0.4 + 110, 14);
     }

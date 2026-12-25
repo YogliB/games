@@ -28,6 +28,11 @@ Live: https://yoglib.github.io/games/
 Pass through the open lane of each gate. Hitting a closed lane ends the
 run. Three lanes, speed ramps with score.
 
+Passing a gate flashes it green and pops the score; every five gates earns
+a streak callout. A collision highlights the blocked lane red, and a new
+personal best is celebrated on the game-over screen. The brief collision
+shake respects the device's reduced-motion preference.
+
 ## Agent mode
 
 - `?agent` — autopilot plays the game.
@@ -40,3 +45,7 @@ run. Three lanes, speed ramps with score.
 Single `index.html` with `game.js` and `style.css`. Fixed-step simulation
 (`STEP_SECONDS`) so speed multiplier runs extra steps rather than larger
 ones.
+
+Run the feedback checks with `node --test games/crossing-dash/tests`.
+For a headless capture, serve the game and run
+`google-chrome --headless --disable-gpu --screenshot=shot.png --window-size=390,780 'http://localhost:8000/?agent'`.
