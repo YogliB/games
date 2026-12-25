@@ -3,8 +3,9 @@
 POC web arcade game in the *There Comes a Time* universe. A traveler runs
 a line of crossings; each gate holds only one lane open. Slip through the
 open lane, chain gates for a streak, and survive as the line speeds up.
-Pure arcade, code-drawn clean-line look (navy field, paper keylines, hard
-offset shadows). No assets, no build step.
+Pure arcade, with code-drawn comic panels, ink outlines, flat colors and
+hard shadows inspired by the universe's waystation art. No assets, no
+build step.
 
 ## Run
 
@@ -28,10 +29,10 @@ Live: https://yoglib.github.io/games/
 Pass through the open lane of each gate. Hitting a closed lane ends the
 run. Three lanes, speed ramps with score.
 
-Passing a gate flashes it green and pops the score; every five gates earns
-a streak callout. A collision highlights the blocked lane red, and a new
-personal best is celebrated on the game-over screen. The brief collision
-shake respects the device's reduced-motion preference.
+Passing a gate flashes it green and pops a comic burst; every five gates
+earns a streak callout. A collision highlights the blocked lane red and
+opens a "BONK!" panel. A new personal best is celebrated there too. The
+brief collision shake respects the device's reduced-motion preference.
 
 ## Agent mode
 

@@ -21,6 +21,7 @@ function game({ lanes = [], best = 0, reducedMotion = false } = {}) {
     restore() {},
     translate(x) { translations.push(x); },
     beginPath() {},
+    arc() {},
     moveTo() {},
     lineTo() {},
     closePath() {},
@@ -92,6 +93,7 @@ test("collision highlights the lane and celebrates only a new best", () => {
   const run = game({ lanes: [1, 0] });
   run.start();
   run.advanceUntil("Gate closed");
+  assert.ok(run.labels.includes("BONK!"));
   assert.ok(run.colors.includes("#e5584f"));
   assert.ok(run.labels.includes("Score 1"));
   assert.ok(run.labels.includes("NEW PERSONAL BEST!"));
