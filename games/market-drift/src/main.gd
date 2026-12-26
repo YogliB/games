@@ -115,10 +115,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			pressed.erase(event.index)
 	elif event is InputEventScreenDrag and pressed.get(event.index) in ["<", ">"]:
-		for name in ["<", ">"]:
-			if hud.touch_rect(name).has_point(event.position):
-				pressed[event.index] = name
-				break
+		var x: float = event.position.x
+		if x < hud.touch_rect("<").end.x:
+			pressed[event.index] = "<"
+		elif x >= hud.touch_rect(">").position.x:
+			pressed[event.index] = ">"
 
 func _input_sample() -> Vector4:
 	if pilot:

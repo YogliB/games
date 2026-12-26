@@ -47,6 +47,15 @@ func _draw() -> void:
 	if race == null:
 		return
 	var viewport := get_viewport_rect().size
+	var show_title: bool = not active or race.player.place > 0
+	if not touch or not show_title:
+		_draw_status(viewport)
+	if show_title:
+		_title(viewport)
+	if touch:
+		_draw_touch_controls()
+
+func _draw_status(viewport: Vector2) -> void:
 	var narrow := viewport.x < 880
 	var top := 27.0 if not narrow else 16.0
 	var edge := 32.0 if not narrow else 14.0
@@ -75,18 +84,17 @@ func _draw() -> void:
 			_letter(shout,Vector2(edge+16,bottom-23),20 if compact else 24,INK,true)
 		elif not narrow and not touch:
 			_letter("ARROWS / WASD   ·   SPACE DRIFT   ·   R RETRY",Vector2(edge,bottom-9),13,PAPER)
-	if not active or race.player.place > 0:
-		_title(viewport)
-	if touch:
-		for name in TOUCH_ACTIONS:
-			var region := touch_rect(name)
-			var down := held.has(name)
-			draw_style_box(held_button if down else idle_button, region)
-			var font_size := 21 if name in ["<", ">"] else 14
-			var font := bold if bold.has_char(65) else ThemeDB.fallback_font
-			var width := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-			var label := region.get_center() - Vector2(width * .5, -font_size * .32)
-			_letter(name, label, font_size, INK if down else PAPER)
+
+func _draw_touch_controls() -> void:
+	for name in TOUCH_ACTIONS:
+		var region := touch_rect(name)
+		var down := held.has(name)
+		draw_style_box(held_button if down else idle_button, region)
+		var font_size := 21 if name in ["<", ">"] else 14
+		var font := bold if bold.has_char(65) else ThemeDB.fallback_font
+		var width := font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		var label := region.get_center() - Vector2(width * .5, -font_size * .32)
+		_letter(name, label, font_size, INK if down else PAPER)
 
 func _speedometer(right: float, bottom: float, compact: bool) -> void:
 	var width := 130.0 if compact else 210.0
@@ -127,11 +135,17 @@ func _title(viewport: Vector2) -> void:
 	var x := 35.0 if not narrow else (viewport.x-width)*.50
 	var y := viewport.y*.42
 	if touch:
-		y = viewport.y*.22 if compact else minf(y, viewport.y-262.0)
+		var available_height := viewport.y - TOUCH_HEIGHT - TOUCH_MARGIN - 12.0
+		y = clampf((available_height - 186.0) * .5, 8.0, maxf(8.0, available_height - 186.0))
 	var point := Vector2(x,y)
 	_plate(point,width,186,PAPER,INK)
 	var completed: bool = race.player.place > 0
-	_letter("THERE COMES A TIME   /   CLIFFSIDE CIRCUIT",point+Vector2(27,33),13,Color("984e66"))
+	var accent := Color("984e66")
+	if compact:
+		_letter("THERE COMES A TIME",point+Vector2(27,27),13,accent)
+		_letter("CLIFFSIDE CIRCUIT",point+Vector2(27,45),13,accent)
+	else:
+		_letter("THERE COMES A TIME   /   CLIFFSIDE CIRCUIT",point+Vector2(27,33),13,accent)
 	var title := "MARKET DRIFT"
 	var detail := "Three laps. Five rivals. Hold drift, then release to boost."
 	if completed:
@@ -143,4 +157,4 @@ func _title(viewport: Vector2) -> void:
 		_letter("Hold drift, then release to boost.",point+Vector2(24,135),13,INK)
 	else:
 		_letter(detail,point+Vector2(24,121),13,INK)
-	_letter("TAP GAS TO RACE" if touch else "ENTER  /  GAS TO RACE",point+Vector2(24,165 if compact else 156),17,Color("984e66"),true)
+	_letter("TAP GAS TO RACE" if touch else "ENTER  /  GAS TO RACE",point+Vector2(24,165 if compact else 156),17,accent,true)
