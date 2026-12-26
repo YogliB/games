@@ -20,7 +20,7 @@ var camera_ready := false
 var shot := ""
 var capture_time := 2.8
 var capture_pending := false
-var touch_seen := false
+var web_touch := false
 var wants_start := false
 
 func _ready() -> void:
@@ -71,7 +71,23 @@ func _build_scene() -> void:
 	layer.add_child(hud)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.race = route
-	hud.touch = DisplayServer.is_touchscreen_available()
+	web_touch = OS.has_feature("web") and bool(JavaScriptBridge.eval("navigator.maxTouchPoints > 0"))
+	hud.touch = web_touch or DisplayServer.is_touchscreen_available()
+	get_window().size_changed.connect(_resize_view)
+	_resize_view()
+
+func _resize_view() -> void:
+	var window := get_window()
+	if web_touch:
+		var pixel_ratio := maxf(1.0, float(JavaScriptBridge.eval("window.devicePixelRatio")))
+		window.msaa_3d = Viewport.MSAA_DISABLED
+		window.scaling_3d_scale = clampf(1.5 / pixel_ratio, 0.5, 1.0)
+		var css_size := Vector2i((Vector2(window.size) / pixel_ratio).round())
+		if css_size.x > 0 and css_size.y > 0 and window.content_scale_size != css_size:
+			pressed.clear()
+			window.content_scale_size = css_size
+	var aspect := float(window.size.x) / maxf(1.0, window.size.y)
+	view.fov = clampf(rad_to_deg(2.0 * atan(tan(deg_to_rad(28.0)) / maxf(aspect, 0.1))), 66.0, 105.0)
 
 func _reset() -> void:
 	route.reset()
@@ -89,9 +105,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_reset()
 	if event is InputEventScreenTouch:
 		hud.touch = true
-		touch_seen = true
 		if event.pressed:
-			for name in ["<", ">", "BRAKE", "DRIFT", "GAS"]:
+			for name in RaceHud.TOUCH_ACTIONS:
 				if hud.touch_rect(name).has_point(event.position):
 					pressed[event.index] = name
 					if name == "GAS" and (not running or route.player.place > 0):
@@ -99,6 +114,11 @@ func _unhandled_input(event: InputEvent) -> void:
 					break
 		else:
 			pressed.erase(event.index)
+	elif event is InputEventScreenDrag and pressed.get(event.index) in ["<", ">"]:
+		for name in ["<", ">"]:
+			if hud.touch_rect(name).has_point(event.position):
+				pressed[event.index] = name
+				break
 
 func _input_sample() -> Vector4:
 	if pilot:
@@ -133,8 +153,7 @@ func _physics_process(dt: float) -> void:
 func _process(dt: float) -> void:
 	if hud == null:
 		return
-	if not touch_seen and DisplayServer.is_touchscreen_available():
-		hud.touch = true
+	hud.held = pressed.values()
 	_follow_camera(dt)
 	hud.queue_redraw()
 
