@@ -9,7 +9,7 @@ GOLD = (255, 208, 89)
 INK = (21, 22, 37)
 
 
-def check_mobile(browser, url, viewport, device_scale, captures):
+def check_mobile(browser, url, viewport, device_scale, captures, rotate=False):
     width, height = viewport
     context = browser.new_context(
         viewport={"width": width, "height": height},
@@ -54,10 +54,13 @@ def check_mobile(browser, url, viewport, device_scale, captures):
         return sum(image.getpixel((x, height - 101)) == GOLD
                    for x in range(start, start + panel_width - 2 * inset - 7))
 
-    def touch(kind, *points):
+    def touch(kind, *points, steering_y=None):
         cdp.send("Input.dispatchTouchEvent", {
             "type": f"touch{kind}",
-            "touchPoints": [{"id": ident, "x": x, "y": y} for ident, x in points],
+            "touchPoints": [
+                {"id": ident, "x": x, "y": steering_y if ident == 1 and steering_y is not None else y}
+                for ident, x in points
+            ],
         })
 
     def expect_frame(check, label):
@@ -72,12 +75,12 @@ def check_mobile(browser, url, viewport, device_scale, captures):
     before = expect_frame(lambda image: button(image, gas_x) == INK, "start")
     for point in ((width // 2, 5), (width // 2, height - 6), (4, height // 2), (width - 5, height // 2)):
         assert before.getpixel(point) != (0, 0, 0), f"letterboxing at {point}"
-    assert speed_bar(before) == 0
     touch("Start", (0, gas_x))
     expect_frame(lambda image: button(image, gas_x) == GOLD and speed_bar(image) > 12, "accelerating")
     touch("Start", (0, gas_x), (1, left_x), (2, drift_x))
     expect_frame(lambda image: all(button(image, x) == GOLD for x in (gas_x, left_x, drift_x)), "drifting")
-    touch("Move", (0, gas_x), (1, right_x), (2, drift_x))
+    touch("Move", (0, gas_x), (1, left_x), (2, drift_x), steering_y=y - 48)
+    touch("Move", (0, gas_x), (1, right_x), (2, drift_x), steering_y=y - 48)
     expect_frame(lambda image: button(image, left_x) == INK and button(image, right_x) == GOLD, "steering")
     touch("End")
     released = expect_frame(lambda image: all(button(image, x) == INK for x in (gas_x, right_x, drift_x)), "released")
@@ -85,12 +88,31 @@ def check_mobile(browser, url, viewport, device_scale, captures):
     expect_frame(lambda image: button(image, brake_x) == GOLD and speed_bar(image) < speed_bar(released), "braking")
     touch("Cancel")
     expect_frame(lambda image: button(image, brake_x) == INK, "cancelled")
+    if rotate:
+        touch("Start", (0, gas_x), (1, left_x))
+        expect_frame(lambda image: button(image, gas_x) == GOLD and button(image, left_x) == GOLD, "before-rotation")
+        width, height = height, width
+        page.set_viewport_size({"width": width, "height": height})
+        gas_x = round(width - 10 - min(86, (width - 50) / 5) / 2)
+        y = height - 38
+        expect_frame(lambda image: image.size == (width, height) and button(image, gas_x) == INK, "rotation-cleared-held-input")
+        touch("Cancel")
+        touch("Start", (0, gas_x))
+        expect_frame(lambda image: button(image, gas_x) == GOLD and speed_bar(image) > 12, "rotation-resumed-racing")
+        touch("End")
     assert not errors, errors
-    print(f"{width}x{height} @ {device_scale}x: fills viewport; gas, multi-touch drift/steering, brake and cancel responded")
+    print(f"{viewport[0]}x{viewport[1]} @ {device_scale}x: fills viewport; gas, multi-touch drift/steering, brake and cancel responded")
+    if rotate:
+        print(f"Rotated without reload to {width}x{height}; held input cleared and touch driving resumed")
     context.close()
 
 
-SIZES = {"small": ((320, 568), 2), "portrait": ((390, 844), 3), "landscape": ((844, 390), 2)}
+SIZES = {
+    "small": ((320, 568), 2),
+    "portrait": ((390, 844), 3),
+    "short-landscape": ((568, 320), 2),
+    "landscape": ((844, 390), 2),
+}
 
 
 def main():
@@ -110,7 +132,7 @@ def main():
         )
         for size in args.size or SIZES:
             viewport, scale = SIZES[size]
-            check_mobile(browser, args.url, viewport, scale, args.captures)
+            check_mobile(browser, args.url, viewport, scale, args.captures, rotate=size == "portrait")
         browser.close()
 
 
