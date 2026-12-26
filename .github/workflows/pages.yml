@@ -3,30 +3,75 @@ name: Deploy web games to Pages
 on:
   push:
     branches: [main]
-    paths: ["games/crossing-dash/**", ".github/workflows/pages.yml"]
+    paths: ["pages/**", "games/crossing-dash/**", "games/market-drift/**", ".github/scripts/build-pages.sh", ".github/workflows/pages.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["pages/**", "games/crossing-dash/**", "games/market-drift/**", ".github/scripts/build-pages.sh", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
-  actions: read
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Cache Godot 4.8 and Web template
+        id: godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/bin/godot
+            ~/.local/share/godot/export_templates/4.8.stable/web_nothreads_release.zip
+          key: godot-4.8-stable-web-nothreads-linux-x86-64-v1
+      - name: Install Godot 4.8 and Web template
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          base=https://github.com/godotengine/godot/releases/download/4.8-stable
+          editor=Godot_v4.8-stable_linux.x86_64
+          templates=Godot_v4.8-stable_export_templates.tpz
+          curl --fail --silent --show-error --location --retry 3 "$base/$editor.zip" -o "$editor.zip"
+          curl --fail --silent --show-error --location --retry 3 "$base/$templates" -o "$templates"
+          sha256sum --check <<SUMS
+          df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893  $editor.zip
+          b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78  $templates
+          SUMS
+          unzip -oq "$editor.zip"
+          install -Dm755 "$editor" "$HOME/.local/bin/godot"
+          template_dir="$HOME/.local/share/godot/export_templates/4.8.stable"
+          mkdir -p "$template_dir"
+          unzip -joq "$templates" templates/web_nothreads_release.zip -d "$template_dir"
+      - name: Test Crossing Dash and build site
+        run: |
+          node --test games/crossing-dash/tests/*.test.js
+          GODOT="$HOME/.local/bin/godot" bash .github/scripts/build-pages.sh "$RUNNER_TEMP/site"
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: games/crossing-dash
       - name: Wait for Pages artifact
         env:
           GH_TOKEN: ${{ github.token }}

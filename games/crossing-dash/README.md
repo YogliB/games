@@ -14,7 +14,7 @@ Open `index.html` in a browser, or serve the folder:
 python3 -m http.server --directory games/crossing-dash 8000
 ```
 
-Live: https://yoglib.github.io/games/
+Live: https://yoglib.github.io/games/crossing-dash/
 
 ## Controls
 
