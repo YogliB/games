@@ -20,7 +20,9 @@ godot --path games/market-drift/src
 | Drift | Space | X or B |
 | Retry | R | Start or gas after the finish |
 
-On a touch screen, hold GAS and use the separate steering, BRAKE and DRIFT buttons.
+On a phone, the game fills the available browser area in portrait and landscape.
+Hold GAS and use the separate steering, BRAKE and DRIFT buttons. Slide between
+the arrows without lifting your steering thumb.
 The car loosely follows the road; steer to hold a line, and slow down if you're
 about to hit a rail. Hold drift while steering, then release after the gauge
 reaches about 37% to boost. Rails slow you down and cancel the boost. The rivals
@@ -40,6 +42,17 @@ python3 -m http.server --directory /tmp/market-drift-web 8000
 ```
 
 Open `http://localhost:8000/`. Add `?agent` to watch the autopilot drive.
+The touch layout uses CSS-pixel-sized targets and limits 3D rendering resolution
+on high-density phone screens without reducing the HUD resolution.
+
+To check the mobile viewport and hold, slide, multi-touch, brake and cancellation
+behavior in Chromium, run this against a running Web build:
+
+```sh
+python -m pip install playwright Pillow
+python -m playwright install chromium
+python games/market-drift/tests/mobile_web.py http://localhost:8000/
+```
 
 ## Agent and verification
 
