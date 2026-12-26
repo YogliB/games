@@ -27,6 +27,7 @@ reaches about 37% to boost. Rails slow you down and cancel the boost. The rivals
 run their own lines and don't physically collide with you in this prototype.
 
 ## Run in a browser
+Live: https://yoglib.github.io/games/market-drift/
 
 Install the export templates that match your Godot version. The `Web` preset
 uses the Compatibility renderer without threads, so it can run from a plain
